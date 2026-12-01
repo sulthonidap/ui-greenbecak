@@ -2,6 +2,78 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    /* BecakJogja — hijau #047857 + kuning becak, netral sedikit hangat */
+    --background: 60 14% 97%;
+    --foreground: 160 20% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 160 20% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 160 20% 9%;
+    --primary: 163 94% 24%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 150 30% 95%;
+    --secondary-foreground: 163 90% 18%;
+    --muted: 60 8% 94%;
+    --muted-foreground: 160 6% 42%;
+    --accent: 48 96% 53%;
+    --accent-foreground: 30 40% 12%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 60 6% 89%;
+    --input: 60 6% 86%;
+    --ring: 163 94% 24%;
+    --radius: 0.75rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+
+  h1, h2, h3, h4 {
+    @apply tracking-tight;
+  }
+
+  ::selection {
+    @apply bg-brand-yellow/60 text-foreground;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Pola garis tipis ala anyaman, dipakai sebagai tekstur latar */
+  .bg-weave {
+    background-image:
+      linear-gradient(45deg, rgb(255 255 255 / 0.06) 25%, transparent 25%),
+      linear-gradient(-45deg, rgb(255 255 255 / 0.06) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, rgb(255 255 255 / 0.06) 75%),
+      linear-gradient(-45deg, transparent 75%, rgb(255 255 255 / 0.06) 75%);
+    background-size: 22px 22px;
+    background-position: 0 0, 0 11px, 11px -11px, -11px 0;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Animasi lama yang masih dipakai halaman lain (scanner QR & toast) */
 @keyframes scan-line {
   0% { top: 0; }
   100% { top: 100%; }
@@ -11,6 +83,7 @@
   animation: scan-line 2s linear infinite;
   position: absolute;
 }
+
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
@@ -18,4 +91,12 @@
 
 .animate-fade-in {
   animation: fade-in 0.3s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

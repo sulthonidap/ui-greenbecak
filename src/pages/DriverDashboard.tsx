@@ -1,20 +1,34 @@
-// DriverDashboard.tsx - Updated to fix HMR issues
+// DriverDashboard.tsx - Panel pengayuh (mobile-first)
 import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, Link, useNavigate } from 'react-router-dom';
-import { 
-  List, MapPin, User, Clock, LogOut, 
-  AlertCircle, CheckCircle, X, ChevronDown, ChevronUp,
-  Calendar, DollarSign, Wallet, TrendingUp, CreditCard,
-  ArrowUpRight, ArrowDownRight, ArrowDownLeft, Target, Award, Zap
+import {
+  List, User, Clock, AlertCircle, CheckCircle, X, DollarSign, Wallet, TrendingUp,
+  CreditCard, ArrowDownLeft, Target, Award, RotateCw, Phone, Navigation, Inbox,
+  Bell, ArrowRight, History, Bike,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useOrder, Order } from '../context/OrderContext';
+import { useOrder } from '../context/OrderContext';
 import { driverAPI, authAPI } from '../services/api';
+import { DashboardLayout, type DashboardNavItem } from '@/components/layout/DashboardLayout';
+import { PageContainer, PageHeader } from '@/components/common/PageHeader';
+import { StatCard } from '@/components/common/StatCard';
+import { EmptyState, ErrorState, InlineAlert } from '@/components/common/States';
+import { CardListSkeleton, DetailSkeleton, StatGridSkeleton } from '@/components/common/Skeletons';
+import { SimplePagination } from '@/components/common/Pagination';
+import { Button } from '@/components/ui/button';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Input, Label, Select } from '@/components/ui/input';
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 
 const playNotificationSound = () => {
   try {
     const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-    
+
     // Fungsi untuk memainkan satu "burst" (2 kali bunyi bip keras)
     const playBurst = (startTime: number) => {
       const oscillator = audioCtx.createOscillator();
@@ -25,18 +39,18 @@ const playNotificationSound = () => {
 
       // Square wave jauh lebih keras dan nyaring, cocok untuk di jalan/HP
       oscillator.type = 'square';
-      
+
       const volume = 1.0; // Volume maksimal
-      
+
       // Bip pertama
-      oscillator.frequency.setValueAtTime(800, startTime); 
+      oscillator.frequency.setValueAtTime(800, startTime);
       gainNode.gain.setValueAtTime(0, startTime);
       gainNode.gain.linearRampToValueAtTime(volume, startTime + 0.02);
       gainNode.gain.setValueAtTime(volume, startTime + 0.15);
       gainNode.gain.linearRampToValueAtTime(0, startTime + 0.2);
-      
+
       // Bip kedua (nada lebih tinggi)
-      oscillator.frequency.setValueAtTime(1000, startTime + 0.25); 
+      oscillator.frequency.setValueAtTime(1000, startTime + 0.25);
       gainNode.gain.setValueAtTime(0, startTime + 0.25);
       gainNode.gain.linearRampToValueAtTime(volume, startTime + 0.27);
       gainNode.gain.setValueAtTime(volume, startTime + 0.4);
@@ -61,7 +75,7 @@ const playNotificationSound = () => {
 const playSuccessSound = () => {
   try {
     const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-    
+
     // Suara "Cring" / Koin emas seperti saat mendapatkan uang
     const playCoin = (freq: number, startTime: number) => {
       const oscillator = audioCtx.createOscillator();
@@ -71,9 +85,9 @@ const playSuccessSound = () => {
       gainNode.connect(audioCtx.destination);
 
       oscillator.type = 'sine';
-      
+
       oscillator.frequency.setValueAtTime(freq, startTime);
-      
+
       gainNode.gain.setValueAtTime(0, startTime);
       gainNode.gain.linearRampToValueAtTime(0.5, startTime + 0.05);
       gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.5);
@@ -91,19 +105,83 @@ const playSuccessSound = () => {
   }
 };
 
+/* ------------------------------------------------------------------ */
+/* Komponen tampilan kecil                                             */
+/* ------------------------------------------------------------------ */
+
+/** Rute jemput → tujuan dengan garis penghubung */
+const RouteLine: React.FC<{ pickup?: string; drop?: string }> = ({ pickup, drop }) => (
+  <div className="relative space-y-3 pl-6">
+    <span className="absolute left-[7px] top-2 bottom-2 w-px border-l-2 border-dashed border-border" aria-hidden />
+    <div className="relative">
+      <span className="absolute -left-6 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary ring-4 ring-secondary" aria-hidden>
+        <span className="h-1.5 w-1.5 rounded-full bg-white" />
+      </span>
+      <p className="text-xs font-medium text-muted-foreground">Titik Jemput</p>
+      <p className="text-sm font-semibold leading-snug">{pickup || 'Belum ditentukan'}</p>
+    </div>
+    <div className="relative">
+      <span className="absolute -left-6 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-yellow ring-4 ring-brand-yellow-soft" aria-hidden>
+        <span className="h-1.5 w-1.5 rounded-full bg-brand-deep" />
+      </span>
+      <p className="text-xs font-medium text-muted-foreground">Tujuan</p>
+      <p className="text-sm font-semibold leading-snug">{drop || 'Belum ditentukan'}</p>
+    </div>
+  </div>
+);
+
+const CustomerLine: React.FC<{ name?: string; phone?: string }> = ({ name, phone }) => (
+  <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
+    <div className="flex min-w-0 items-center gap-2.5">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card text-muted-foreground">
+        <User className="h-4 w-4" />
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold">{name || 'Pelanggan'}</p>
+        <p className="truncate text-xs text-muted-foreground">{phone || 'N/A'}</p>
+      </div>
+    </div>
+    {phone && (
+      <Button asChild variant="outline" size="icon-sm" aria-label={`Telepon ${name || 'pelanggan'}`}>
+        <a href={`tel:${phone}`}>
+          <Phone />
+        </a>
+      </Button>
+    )}
+  </div>
+);
+
+const WITHDRAWAL_STATUS: Record<string, { label: string; variant: BadgeProps['variant'] }> = {
+  pending: { label: 'Menunggu', variant: 'warning' },
+  approved: { label: 'Disetujui', variant: 'info' },
+  completed: { label: 'Selesai', variant: 'success' },
+  rejected: { label: 'Ditolak', variant: 'danger' },
+};
+
+const WithdrawalStatusBadge: React.FC<{ status?: string }> = ({ status }) => {
+  const s = WITHDRAWAL_STATUS[status || ''] ?? { label: status || '-', variant: 'neutral' as const };
+  return <Badge variant={s.variant} className="capitalize">{s.label}</Badge>;
+};
+
+/* ------------------------------------------------------------------ */
+/* Beranda pengayuh                                                    */
+/* ------------------------------------------------------------------ */
+
 const DriverHome: React.FC = () => {
-  const { orders, acceptOrder, completeOrder, cancelOrder } = useOrder();
+  const { orders, cancelOrder } = useOrder();
   const { user } = useAuth();
   const [isOnline, setIsOnline] = useState(true);
   const [driverId, setDriverId] = useState<string>('1');
-  
+
   console.log('Auth user data:', user);
   console.log('Driver ID being used:', driverId);
-  
+
   // New state for real API data
   const [driverOrders, setDriverOrders] = useState<any[]>([]);
   const [driverEarnings, setDriverEarnings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  // Skeleton hanya untuk muatan pertama; refresh berikutnya tidak mengosongkan layar
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState('');
 
   // Helper function for currency formatting
@@ -114,7 +192,7 @@ const DriverHome: React.FC = () => {
       minimumFractionDigits: 0
     }).format(amount);
   };
-  
+
   // New state for accept order improvements
   const [acceptingOrderId, setAcceptingOrderId] = useState<string | null>(null);
   const [showAcceptConfirmation, setShowAcceptConfirmation] = useState<string | null>(null);
@@ -126,14 +204,12 @@ const DriverHome: React.FC = () => {
   const [historyPage, setHistoryPage] = useState(1);
   const notifiedOrderIds = useRef<Set<string>>(new Set());
 
-
-  
   // Fetch online status only
   const fetchOnlineStatus = async () => {
     try {
       const locationResponse = await driverAPI.getOnlineStatus();
       const currentStatus = locationResponse.is_online || false;
-      
+
       // Force online if offline
       if (!currentStatus) {
         await driverAPI.setOnlineStatus(true);
@@ -151,17 +227,17 @@ const DriverHome: React.FC = () => {
     try {
       setLoading(true);
       setError('');
-      
+
       // Debug: Check token
       const token = localStorage.getItem('authToken');
       console.log('Current auth token:', token ? 'Token exists' : 'No token');
       console.log('User data:', user);
-      
+
       console.log('Using driver ID:', driverId);
-      
+
       // Fetch online status first
       await fetchOnlineStatus();
-      
+
       console.log('Fetching driver orders...');
       // Fetch orders for logged-in driver
       const ordersResponse = await driverAPI.getDriverOrders();
@@ -169,13 +245,13 @@ const DriverHome: React.FC = () => {
       console.log('Orders array:', ordersResponse.orders);
       console.log('First order (if exists):', ordersResponse.orders?.[0]);
       setDriverOrders(ordersResponse.orders || []);
-      
+
       console.log('Fetching driver earnings...');
       // Fetch earnings
       const earningsResponse = await driverAPI.getDriverEarnings();
       console.log('Earnings response:', earningsResponse);
       setDriverEarnings(earningsResponse.earnings || null);
-      
+
     } catch (error: any) {
       console.error('Failed to fetch driver data:', error);
       console.error('Error details:', {
@@ -185,7 +261,7 @@ const DriverHome: React.FC = () => {
         config: error.config
       });
       setError(`Gagal memuat data driver: ${error.message || 'Silakan coba lagi.'}`);
-      
+
       // Try fallback to direct driver ID if auth fails
       try {
         console.log('Trying fallback with driver ID...');
@@ -196,7 +272,7 @@ const DriverHome: React.FC = () => {
         setError(''); // Clear error if fallback works
       } catch (fallbackError) {
         console.error('Fallback also failed:', fallbackError);
-        
+
         // Final fallback to mock data for development
         const pendingOrders = orders.filter(order => order.status === 'pending');
         const myActiveOrders = orders.filter(
@@ -205,12 +281,13 @@ const DriverHome: React.FC = () => {
         const completedOrders = orders.filter(
           order => order.status === 'completed' && order.driverId === driverId
         );
-        
+
         setDriverOrders([...pendingOrders, ...myActiveOrders, ...completedOrders]);
         setDriverEarnings(null); // Set to null for fallback
       }
     } finally {
       setLoading(false);
+      setHasLoaded(true);
     }
   };
 
@@ -222,7 +299,7 @@ const DriverHome: React.FC = () => {
         setDriverId((user as any).driver_id.toString());
         return;
       }
-      
+
       // If no driver_id in user data, try profile API
       if (user?.role === 'driver') {
         try {
@@ -236,11 +313,11 @@ const DriverHome: React.FC = () => {
           console.error('Failed to get profile:', error);
         }
       }
-      
+
       // Fallback to user ID or hardcoded
       setDriverId(user?.id?.toString() || '1');
     };
-    
+
     updateDriverId();
   }, [user]);
 
@@ -254,7 +331,7 @@ const DriverHome: React.FC = () => {
     const silentPoll = async () => {
       try {
         await fetchOnlineStatus();
-        
+
         // Hanya ambil order terbaru jika driver berstatus Online
         if (isOnline) {
           const ordersResponse = await driverAPI.getDriverOrders();
@@ -276,7 +353,7 @@ const DriverHome: React.FC = () => {
   const pendingOrders = driverOrders.filter(order => order.status === 'pending');
   const myActiveOrders = driverOrders.filter(order => order.status === 'accepted');
   const completedOrders = driverOrders.filter(order => order.status === 'completed');
-  
+
   // Pagination for history
   const historyItemsPerPage = 5;
   const historyTotalPages = Math.ceil(completedOrders.length / historyItemsPerPage);
@@ -287,8 +364,8 @@ const DriverHome: React.FC = () => {
 
   // Show notification when new orders arrive
   useEffect(() => {
-    let timer: NodeJS.Timeout;
-    
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
     if (pendingOrders.length > 0 && isOnline) {
       setShowNewOrderNotification(true);
       // Auto hide after 5 seconds
@@ -296,7 +373,7 @@ const DriverHome: React.FC = () => {
 
         // Find orders that haven't been notified yet
         const newOrders = pendingOrders.filter(order => !notifiedOrderIds.current.has(order.id));
-        
+
         if (newOrders.length > 0) {
           // Play sound for new order
           playNotificationSound();
@@ -309,7 +386,7 @@ const DriverHome: React.FC = () => {
                 body: `Titik Jemput: ${latestOrder.pickup_location || 'Belum ditentukan'}`,
                 icon: '/favicon.ico', // You can replace this with your app's icon URL
                 vibrate: [200, 100, 200]
-              });
+              } as NotificationOptions & { vibrate?: number[] });
 
               // Open the window if the notification is clicked
               notification.onclick = () => {
@@ -325,45 +402,45 @@ const DriverHome: React.FC = () => {
           newOrders.forEach(order => notifiedOrderIds.current.add(order.id));
         }
     }
-    
+
     return () => {
       if (timer) clearTimeout(timer);
     };
   }, [pendingOrders.length, isOnline]);
-  
+
   console.log('Filtered orders:', {
     total: driverOrders.length,
     pending: pendingOrders.length,
     active: myActiveOrders.length,
     completed: completedOrders.length
   });
-  
+
   const totalEarnings = driverEarnings?.total_earnings || completedOrders.reduce(
-    (sum, order) => sum + (order.price || order.distanceOption?.price || 0), 
+    (sum, order) => sum + (order.price || order.distanceOption?.price || 0),
     0
   );
-  
+
   const handleAcceptOrder = async (orderId: string) => {
     try {
       setAcceptingOrderId(orderId);
       setError('');
       setSuccessMessage('');
-      
+
       console.log('Accepting order:', orderId);
       await driverAPI.acceptOrder(orderId);
-      
+
       // Show success message
       setSuccessMessage('Pesanan berhasil diterima!');
-      
+
       // Refresh orders after accepting
       await fetchDriverData();
-      
+
       // Clear success message after 3 seconds
       setTimeout(() => setSuccessMessage(''), 3000);
-      
+
     } catch (error: any) {
       console.error('Failed to accept order:', error);
-      
+
       // More specific error messages
       if (error.response?.status === 409) {
         setError('Pesanan sudah diterima driver lain.');
@@ -387,7 +464,7 @@ const DriverHome: React.FC = () => {
   const handleCancelAccept = () => {
     setShowAcceptConfirmation(null);
   };
-  
+
   const handleCompleteConfirmation = (orderId: string) => {
     setShowCompleteConfirmation(orderId);
   };
@@ -413,19 +490,19 @@ const DriverHome: React.FC = () => {
       setShowCompleteConfirmation(null);
     }
   };
-  
+
   const handleCancelOrder = (orderId: string) => {
     cancelOrder(orderId);
   };
-  
+
   const toggleOnlineStatus = async () => {
     try {
       setUpdatingOnlineStatus(true);
       const newStatus = !isOnline;
-      const response = await driverAPI.setOnlineStatus(newStatus);
+      await driverAPI.setOnlineStatus(newStatus);
       setIsOnline(newStatus);
       setSuccessMessage(`Status berhasil diubah menjadi ${newStatus ? 'Online' : 'Offline'}`);
-      
+
       // Request notification permission if going online (user gesture)
       if (newStatus === true) {
         try {
@@ -436,7 +513,7 @@ const DriverHome: React.FC = () => {
           console.warn('Could not request notification permission', e);
         }
       }
-      
+
       // Auto clear success message after 3 seconds
       setTimeout(() => {
         setSuccessMessage('');
@@ -448,465 +525,365 @@ const DriverHome: React.FC = () => {
       setUpdatingOnlineStatus(false);
     }
   };
-  
-  // Show loading state
-  if (loading) {
+  // Status selalu Online (dipaksa oleh fetchOnlineStatus); toggle disimpan untuk dipakai lagi nanti.
+  void toggleOnlineStatus;
+  void updatingOnlineStatus;
+
+  const firstName = (user?.name || user?.username || 'Pengayuh').split(' ')[0];
+
+  // Muatan pertama: tampilkan kerangka (skeleton) sesuai bentuk halaman
+  if (loading && !hasLoaded) {
     return (
-      <div className="p-6">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-            <p className="mt-4 text-gray-600">Memuat data driver...</p>
+      <PageContainer className="max-w-3xl">
+        <div className="mb-6 flex items-end justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-44" />
+            <Skeleton className="h-4 w-56" />
           </div>
+          <Skeleton className="h-10 w-28 rounded-lg" />
         </div>
-      </div>
+        <StatGridSkeleton count={2} className="mb-8 sm:grid-cols-2 xl:grid-cols-2" />
+        <Skeleton className="mb-4 h-6 w-40" />
+        <CardListSkeleton count={2} />
+      </PageContainer>
     );
   }
 
+  const sectionTitle = (icon: React.ReactNode, title: string, count?: number) => (
+    <div className="mb-3 flex items-center justify-between">
+      <h2 className="flex items-center gap-2 text-lg font-bold">
+        <span className="text-primary [&_svg]:h-5 [&_svg]:w-5">{icon}</span>
+        {title}
+      </h2>
+      {count !== undefined && <Badge variant="neutral">{count}</Badge>}
+    </div>
+  );
+
   return (
-    <div className="p-6">
-      {/* Error Message */}
-      {error && (
-        <div className="mb-6 p-4 bg-red-50 text-red-700 rounded-md flex items-center">
-          <AlertCircle size={20} className="mr-2" />
-          <span>{error}</span>
-          <button 
-            onClick={() => setError('')}
-            className="ml-auto text-red-500 hover:text-red-700"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
-      {/* Success Message */}
-      {successMessage && (
-        <div className="mb-6 p-4 bg-green-50 text-green-700 rounded-md flex items-center">
-          <CheckCircle size={20} className="mr-2" />
-          <span>{successMessage}</span>
-          <button 
-            onClick={() => setSuccessMessage('')}
-            className="ml-auto text-green-500 hover:text-green-700"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
-      {/* New Order Notification */}
-      {showNewOrderNotification && (
-        <div className="mb-6 p-4 bg-blue-50 text-blue-700 rounded-md flex items-center shadow-sm border border-blue-200">
-          <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
-          <span className="font-medium">Ada {pendingOrders.length} pesanan baru tersedia!</span>
-          <button 
-            onClick={() => setShowNewOrderNotification(false)}
-            className="ml-auto text-blue-500 hover:text-blue-700"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
-        <h1 className="text-2xl font-bold mb-2 sm:mb-0">Dashboard Pengayuh</h1>
-        <div className="flex items-center space-x-3">
-          <div className="flex items-center">
-            <span className="mr-2 text-sm font-medium text-gray-700">Status:</span>
-            <div
-              className="px-4 py-2 rounded-md text-sm font-medium flex items-center bg-green-800 text-white cursor-default"
+    <PageContainer className="max-w-3xl">
+      <PageHeader
+        title={`Halo, ${firstName}`}
+        description="Pesanan baru diperbarui otomatis setiap 10 detik."
+        actions={
+          <>
+            <span
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-semibold text-primary"
               title="Status Anda selalu Online"
             >
-              <div className="w-2 h-2 rounded-full mr-2 bg-green-300"></div>
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-60" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-green-600" />
+              </span>
               Online
-            </div>
-          </div>
-          <button
-            onClick={fetchDriverData}
-            disabled={loading}
-            className="px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-blue-400 text-sm font-medium flex items-center"
+            </span>
+            <Button variant="outline" onClick={fetchDriverData} disabled={loading} aria-label="Muat ulang">
+              <RotateCw className={cn(loading && 'animate-spin')} />
+              <span className="hidden sm:inline">{loading ? 'Memuat…' : 'Refresh'}</span>
+            </Button>
+          </>
+        }
+      />
+
+      <div className="space-y-3 empty:hidden">
+        {/* Error Message */}
+        {error && (
+          <InlineAlert tone="error" onClose={() => setError('')}>{error}</InlineAlert>
+        )}
+
+        {/* Success Message */}
+        {successMessage && (
+          <InlineAlert tone="success" onClose={() => setSuccessMessage('')}>{successMessage}</InlineAlert>
+        )}
+
+        {/* New Order Notification */}
+        {showNewOrderNotification && (
+          <InlineAlert
+            tone="info"
+            icon={<Bell className="h-5 w-5 text-sky-600" />}
+            onClose={() => setShowNewOrderNotification(false)}
           >
-            {loading ? (
-              <>
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-1"></div>
-                Loading...
-              </>
-            ) : (
-              <>
-                <div className="w-4 h-4 mr-1">🔄</div>
-                Refresh
-              </>
-            )}
-          </button>
-        </div>
+            Ada {pendingOrders.length} pesanan baru tersedia!
+          </InlineAlert>
+        )}
       </div>
 
-
-      
       {!isOnline && (
-        <div className="mb-6 p-4 bg-yellow-50 text-yellow-700 rounded-md flex items-center">
-          <AlertCircle size={20} className="mr-2" />
-          <span>Anda sedang offline. Aktifkan status online untuk menerima pesanan.</span>
-        </div>
+        <InlineAlert tone="warning" icon={<AlertCircle className="h-5 w-5 text-amber-600" />} className="mt-3">
+          Anda sedang offline. Aktifkan status online untuk menerima pesanan.
+        </InlineAlert>
       )}
-      
+
       {isOnline && (
-        <>
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">Pesanan Tersedia</h2>
-              <div className="flex items-center space-x-2">
-                <div className="flex items-center text-sm text-gray-600">
-                  <div className="w-2 h-2 bg-yellow-500 rounded-full mr-2"></div>
-                  <span>{pendingOrders.length} pesanan menunggu</span>
-                </div>
-              </div>
-            </div>
+        <div className="mt-6 space-y-8">
+          {/* Ringkasan hari ini */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <StatCard
+              tone="primary"
+              label="Pendapatan Hari Ini"
+              value={formatCurrency(driverEarnings?.today_earnings || 0)}
+              icon={<DollarSign />}
+              hint={`Total: ${formatCurrency(driverEarnings?.total_earnings || 0)}`}
+            />
+            <StatCard
+              label="Perjalanan Hari Ini"
+              value={driverEarnings?.today_trips || 0}
+              icon={<Bike />}
+              hint={`Total: ${driverEarnings?.completed_orders || 0} perjalanan`}
+            />
+          </div>
+          <div className="-mt-5 flex justify-end">
+            <Link to="/driver/finance" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+              Lihat detail keuangan
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          {/* Pesanan tersedia */}
+          <section>
+            {sectionTitle(<Inbox />, 'Pesanan Tersedia', pendingOrders.length)}
             {pendingOrders.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4">
+              <div className="grid gap-4">
                 {pendingOrders.map(order => (
-                  <div key={order.id} className="bg-white p-5 rounded-lg shadow-md border-l-4 border-yellow-500">
-                    <div className="flex justify-between items-start mb-3">
-                      <div>
-                        <h3 className="font-semibold text-lg">Order #{order.order_number}</h3>
-                        <p className="text-gray-500 text-sm">{new Date(order.created_at).toLocaleString('id-ID')}</p>
+                  <Card key={order.id} className="overflow-hidden border-amber-200 animate-fade-up">
+                    <div className="flex items-center justify-between gap-3 border-b border-amber-100 bg-amber-50/70 px-5 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold">Order #{order.order_number}</p>
+                        <p className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString('id-ID')}</p>
                       </div>
-                      <span className="bg-yellow-100 text-yellow-800 text-xs font-semibold px-2.5 py-0.5 rounded">Menunggu</span>
+                      <Badge variant="warning" dot>Menunggu</Badge>
                     </div>
-                    <div className="mb-4 space-y-2">
-                      <div className="grid grid-cols-2 gap-2 text-sm">
+                    <CardContent className="space-y-4 pt-4 sm:pt-5">
+                      <div className="flex items-end justify-between gap-4">
                         <div>
-                          <p className="text-gray-600 font-medium">Pelanggan</p>
-                          <p className="text-gray-800">{order.customer_name || 'Pelanggan'}</p>
+                          <p className="text-xs font-medium text-muted-foreground">Biaya</p>
+                          <p className="tabular text-2xl font-extrabold text-primary sm:text-3xl">
+                            Rp {(order.price || 0).toLocaleString('id-ID')}
+                          </p>
                         </div>
-                        <div>
-                          <p className="text-gray-600 font-medium">Telepon</p>
-                          <p className="text-gray-800">{order.customer_phone || 'N/A'}</p>
+                        <div className="text-right">
+                          <p className="text-xs font-medium text-muted-foreground">Jarak</p>
+                          <p className="tabular text-lg font-bold">{order.distance || 0} km</p>
                         </div>
                       </div>
-                      <div className="border-t pt-2">
-                        <div className="flex items-center mb-1">
-                          <MapPin size={14} className="text-gray-500 mr-1" />
-                          <span className="text-gray-600 font-medium text-sm">Titik Jemput</span>
-                        </div>
-                        <p className="text-gray-800 text-sm ml-5">{order.pickup_location || 'Belum ditentukan'}</p>
-                      </div>
-                      <div className="border-t pt-2">
-                        <div className="flex items-center mb-1">
-                          <MapPin size={14} className="text-gray-500 mr-1" />
-                          <span className="text-gray-600 font-medium text-sm">Tujuan</span>
-                        </div>
-                        <p className="text-gray-800 text-sm ml-5">{order.drop_location || 'Belum ditentukan'}</p>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2 pt-2 border-t">
-                        <div>
-                          <p className="text-gray-600 font-medium text-sm">Jarak</p>
-                          <p className="text-gray-800 font-semibold">{order.distance || 0} km</p>
-                        </div>
-                        <div>
-                          <p className="text-gray-600 font-medium text-sm">Biaya</p>
-                          <p className="text-green-600 font-bold">Rp {(order.price || 0).toLocaleString('id-ID')}</p>
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleAcceptConfirmation(order.id)}
-                      disabled={acceptingOrderId === order.id}
-                      className="w-full bg-green-800 hover:bg-green-600 disabled:bg-green-400 text-white font-medium py-2 px-4 rounded-md flex items-center justify-center"
-                    >
-                      {acceptingOrderId === order.id ? (
-                        <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                          Menerima...
-                        </>
-                      ) : (
-                        'Terima Pesanan'
-                      )}
-                    </button>
-                  </div>
+                      <RouteLine pickup={order.pickup_location} drop={order.drop_location} />
+                      <CustomerLine name={order.customer_name} phone={order.customer_phone} />
+                      <Button
+                        size="lg"
+                        className="w-full"
+                        onClick={() => handleAcceptConfirmation(order.id)}
+                        loading={acceptingOrderId === order.id}
+                      >
+                        {acceptingOrderId === order.id ? 'Menerima…' : 'Terima Pesanan'}
+                      </Button>
+                    </CardContent>
+                  </Card>
                 ))}
               </div>
             ) : (
-              <div className="bg-white p-6 rounded-lg shadow-md text-center">
-                <Clock size={48} className="mx-auto text-gray-400 mb-3" />
-                <p className="text-gray-500 font-medium mb-2">Belum ada pesanan baru saat ini.</p>
-                <div className="text-xs text-gray-400 space-y-1">
-                  <p>• Pastikan status Anda Online</p>
-                  <p>• Pesanan akan muncul secara otomatis</p>
-                  <p>• Refresh halaman untuk update terbaru</p>
-                </div>
-              </div>
+              <Card>
+                <EmptyState
+                  compact
+                  icon={<Clock />}
+                  title="Belum ada pesanan baru saat ini"
+                  description={
+                    <ul className="mt-1 space-y-0.5">
+                      <li>Pastikan status Anda Online</li>
+                      <li>Pesanan akan muncul secara otomatis</li>
+                      <li>Tekan Refresh untuk update terbaru</li>
+                    </ul>
+                  }
+                />
+              </Card>
             )}
-          </div>
+          </section>
 
-          <div className="mb-8">
-            <h2 className="text-xl font-semibold mb-4">Pesanan Aktif</h2>
+          {/* Pesanan aktif */}
+          <section>
+            {sectionTitle(<Navigation />, 'Pesanan Aktif', myActiveOrders.length)}
             {myActiveOrders.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4">
+              <div className="grid gap-4">
                 {myActiveOrders.map(order => (
-                  <div key={order.id} className="bg-white p-5 rounded-lg shadow-md border-l-4 border-blue-500">
-                    <div className="flex justify-between items-start mb-3">
-                      <div>
-                        <h3 className="font-semibold text-lg">Order #{order.order_number}</h3>
-                        <p className="text-gray-500 text-sm">{new Date(order.created_at).toLocaleString('id-ID')}</p>
+                  <Card key={order.id} className="overflow-hidden border-sky-200">
+                    <div className="flex items-center justify-between gap-3 border-b border-sky-100 bg-sky-50/70 px-5 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold">Order #{order.order_number}</p>
+                        <p className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString('id-ID')}</p>
                       </div>
-                      <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded">Aktif</span>
+                      <Badge variant="info" dot>Aktif</Badge>
                     </div>
-                    <div className="mb-4">
-                      <p className="text-gray-700"><span className="font-medium">Pelanggan:</span> {order.customer_name || 'Pelanggan'}</p>
-                      <p className="text-gray-700"><span className="font-medium">Telepon:</span> {order.customer_phone || 'N/A'}</p>
-                      <p className="text-gray-700"><span className="font-medium">Titik Jemput:</span> {order.pickup_location || 'Belum ditentukan'}</p>
-                      <p className="text-gray-700"><span className="font-medium">Tujuan:</span> {order.drop_location || 'Belum ditentukan'}</p>
-                      <p className="text-gray-700"><span className="font-medium">Jarak:</span> {order.distance || 0} km</p>
-                      <p className="text-gray-700"><span className="font-medium">Biaya:</span> Rp {(order.price || 0).toLocaleString('id-ID')}</p>
-                    </div>
-                    <div className="flex space-x-2">
-                      <button
-                        onClick={() => handleCompleteConfirmation(order.id)}
-                        disabled={completingOrderId === order.id}
-                        className="flex-1 bg-green-100 hover:bg-green-200 text-green-700 font-medium py-2 px-4 rounded-md flex items-center justify-center"
-                      >
-                        {completingOrderId === order.id ? (
-                          <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-700 mr-2"></div>
-                            Selesai...
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle size={16} className="mr-1" />
-                            Selesai
-                          </>
-                        )}
-                      </button>
-                      <button
-                        onClick={() => handleCancelOrder(order.id)}
-                        className="flex-1 bg-red-100 hover:bg-red-200 text-red-700 font-medium py-2 px-4 rounded-md flex items-center justify-center"
-                      >
-                        <X size={16} className="mr-1" />
-                        Batalkan
-                      </button>
-                    </div>
-                  </div>
+                    <CardContent className="space-y-4 pt-4 sm:pt-5">
+                      <div className="flex items-end justify-between gap-4">
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground">Biaya</p>
+                          <p className="tabular text-2xl font-extrabold text-primary">
+                            Rp {(order.price || 0).toLocaleString('id-ID')}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs font-medium text-muted-foreground">Jarak</p>
+                          <p className="tabular text-lg font-bold">{order.distance || 0} km</p>
+                        </div>
+                      </div>
+                      <RouteLine pickup={order.pickup_location} drop={order.drop_location} />
+                      <CustomerLine name={order.customer_name} phone={order.customer_phone} />
+                      <div className="grid grid-cols-2 gap-3">
+                        <Button
+                          size="lg"
+                          onClick={() => handleCompleteConfirmation(order.id)}
+                          loading={completingOrderId === order.id}
+                        >
+                          {completingOrderId !== order.id && <CheckCircle />}
+                          {completingOrderId === order.id ? 'Selesai…' : 'Selesai'}
+                        </Button>
+                        <Button
+                          size="lg"
+                          variant="outline"
+                          className="border-red-200 text-red-700 hover:bg-red-50"
+                          onClick={() => handleCancelOrder(order.id)}
+                        >
+                          <X />
+                          Batalkan
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
                 ))}
               </div>
             ) : (
-              <div className="bg-white p-6 rounded-lg shadow-md text-center">
-                <Clock size={48} className="mx-auto text-gray-400 mb-3" />
-                <p className="text-gray-500">Anda belum memiliki pesanan aktif.</p>
-              </div>
+              <Card>
+                <EmptyState compact icon={<Navigation />} title="Anda belum memiliki pesanan aktif" />
+              </Card>
             )}
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <div className="bg-white p-6 rounded-lg shadow-md">
-              <div className="flex items-center mb-4">
-                <Calendar className="w-8 h-8 text-blue-500 mr-3" />
-                <div>
-                  <h3 className="text-lg font-semibold">Perjalanan Hari Ini</h3>
-                  <p className="text-3xl font-bold text-blue-600">{driverEarnings?.today_trips || 0}</p>
-                </div>
-              </div>
-              <div className="mt-2 text-sm text-gray-500">
-                Total: {driverEarnings?.completed_orders || 0} perjalanan
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-lg shadow-md">
-              <div className="flex items-center mb-4">
-                <DollarSign className="w-8 h-8 text-green-800 mr-3" />
-                <div>
-                  <h3 className="text-lg font-semibold">Pendapatan Hari Ini</h3>
-                  <p className="text-3xl font-bold text-green-600">
-                    {formatCurrency(driverEarnings?.today_earnings || 0)}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-2">
-                <div className="text-sm text-gray-500 mb-2">
-                  Total: {formatCurrency(driverEarnings?.total_earnings || 0)}
-                </div>
-                <Link 
-                  to="/driver/finance"
-                  className="text-sm text-blue-600 hover:text-blue-800 font-medium"
-                >
-                  Lihat detail keuangan →
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h2 className="text-xl font-semibold mb-4">Riwayat Perjalanan</h2>
-            <div className="bg-white rounded-lg shadow-md overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Dibuat
-                      </th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Order Number
-                      </th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Customer
-                      </th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Jarak
-                      </th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Pendapatan
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
+          {/* Riwayat */}
+          <section>
+            {sectionTitle(<History />, 'Riwayat Perjalanan', completedOrders.length)}
+            <Card className="overflow-hidden">
+              {completedOrders.length > 0 ? (
+                <>
+                  <ul className="divide-y">
                     {paginatedHistory.map((order) => (
-                      <tr key={order.id}>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {new Date(order.completed_at).toLocaleString('id-ID')}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {order.order_number || 'N/A'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {order.customer_name || order.customer?.name || 'N/A'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {order.distance || 0} km
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          Rp {(order.price || 0).toLocaleString('id-ID')}
-                        </td>
-                      </tr>
+                      <li key={order.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">{order.order_number || 'N/A'}</p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {new Date(order.completed_at).toLocaleString('id-ID')} · {order.customer_name || order.customer?.name || 'N/A'}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="tabular text-sm font-bold">Rp {(order.price || 0).toLocaleString('id-ID')}</p>
+                          <p className="tabular text-xs text-muted-foreground">{order.distance || 0} km</p>
+                        </div>
+                      </li>
                     ))}
-                  </tbody>
-                  <tfoot className="bg-gray-50">
-                    <tr>
-                      <td colSpan={4} className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                        Total Pendapatan
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-green-600">
-                        {formatCurrency(totalEarnings)}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-              {completedOrders.length > 0 && historyTotalPages > 1 && (
-                <div className="bg-white px-4 py-3 border-t border-gray-200 sm:px-6 flex items-center justify-between">
-                  <div className="flex-1 flex justify-between items-center">
-                    <button
-                      onClick={() => setHistoryPage(prev => Math.max(prev - 1, 1))}
-                      disabled={historyPage === 1}
-                      className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-                    >
-                      Sebelumnya
-                    </button>
-                    <span className="text-sm text-gray-700">
-                      Halaman <span className="font-medium">{historyPage}</span> dari <span className="font-medium">{historyTotalPages}</span>
-                    </span>
-                    <button
-                      onClick={() => setHistoryPage(prev => Math.min(prev + 1, historyTotalPages))}
-                      disabled={historyPage === historyTotalPages}
-                      className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-                    >
-                      Selanjutnya
-                    </button>
+                  </ul>
+                  <div className="flex items-center justify-between border-t bg-muted/40 px-5 py-3.5">
+                    <span className="text-sm font-semibold">Total Pendapatan</span>
+                    <span className="tabular text-base font-extrabold text-primary">{formatCurrency(totalEarnings)}</span>
                   </div>
-                </div>
+                  {historyTotalPages > 1 && (
+                    <SimplePagination
+                      page={historyPage}
+                      totalPages={historyTotalPages}
+                      onPrev={() => setHistoryPage(prev => Math.max(prev - 1, 1))}
+                      onNext={() => setHistoryPage(prev => Math.min(prev + 1, historyTotalPages))}
+                    />
+                  )}
+                </>
+              ) : (
+                <EmptyState compact icon={<History />} title="Belum ada perjalanan yang diselesaikan" />
               )}
-              {completedOrders.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
-                  Belum ada perjalanan yang diselesaikan
-                </div>
-              )}
-            </div>
-          </div>
-        </>
+            </Card>
+          </section>
+        </div>
       )}
 
       {/* Accept Order Confirmation Modal */}
-      {showAcceptConfirmation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-sm mx-4 shadow-xl">
-            <div className="flex justify-center mb-4">
-              <div className="bg-blue-100 p-3 rounded-full">
-                <AlertCircle size={32} className="text-blue-600" />
-              </div>
-            </div>
-            <h3 className="text-xl font-bold text-center text-gray-900 mb-2">Terima Pesanan</h3>
-            <p className="text-center text-gray-600 mb-6">
-              Anda yakin ingin menerima pesanan ini?
-            </p>
-            <div className="flex space-x-3">
-              <button
-                onClick={handleCancelAccept}
-                disabled={acceptingOrderId === showAcceptConfirmation}
-                className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-2.5 px-4 rounded-lg transition-colors disabled:opacity-50"
-              >
-                Batal
-              </button>
-              <button
-                onClick={() => handleAcceptOrder(showAcceptConfirmation)}
-                disabled={acceptingOrderId === showAcceptConfirmation}
-                className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white font-medium py-2.5 px-4 rounded-lg flex items-center justify-center transition-colors shadow-sm"
-              >
-                {acceptingOrderId === showAcceptConfirmation ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Menerima...
-                  </>
-                ) : (
-                  'Ya, Terima'
-                )}
-              </button>
-            </div>
+      <Dialog
+        open={!!showAcceptConfirmation}
+        onOpenChange={(open) => {
+          if (!open && acceptingOrderId !== showAcceptConfirmation) handleCancelAccept();
+        }}
+      >
+        <DialogContent hideClose className="max-w-sm text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-primary">
+            <Inbox className="h-7 w-7" />
           </div>
-        </div>
-      )}
+          <DialogHeader className="pr-0 text-center">
+            <DialogTitle className="text-center text-xl">Terima Pesanan</DialogTitle>
+            <DialogDescription className="text-center">Anda yakin ingin menerima pesanan ini?</DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={handleCancelAccept}
+              disabled={acceptingOrderId === showAcceptConfirmation}
+            >
+              Batal
+            </Button>
+            <Button
+              size="lg"
+              onClick={() => showAcceptConfirmation && handleAcceptOrder(showAcceptConfirmation)}
+              loading={acceptingOrderId === showAcceptConfirmation}
+            >
+              {acceptingOrderId === showAcceptConfirmation ? 'Menerima…' : 'Ya, Terima'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Complete Order Confirmation Modal */}
-      {showCompleteConfirmation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-sm mx-4 shadow-xl">
-            <div className="flex justify-center mb-4">
-              <div className="bg-green-100 p-3 rounded-full">
-                <CheckCircle size={32} className="text-green-600" />
-              </div>
-            </div>
-            <h3 className="text-xl font-bold text-center text-gray-900 mb-2">Selesaikan Pesanan</h3>
-            <p className="text-center text-gray-600 mb-6">
-              Anda yakin telah menyelesaikan pesanan ini dan penumpang sudah sampai di tujuan?
-            </p>
-            <div className="flex space-x-3">
-              <button
-                onClick={handleCancelComplete}
-                disabled={completingOrderId === showCompleteConfirmation}
-                className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-2.5 px-4 rounded-lg transition-colors disabled:opacity-50"
-              >
-                Batal
-              </button>
-              <button
-                onClick={() => handleCompleteOrder(showCompleteConfirmation)}
-                disabled={completingOrderId === showCompleteConfirmation}
-                className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white font-medium py-2.5 px-4 rounded-lg flex items-center justify-center transition-colors shadow-sm"
-              >
-                {completingOrderId === showCompleteConfirmation ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Loading...
-                  </>
-                ) : (
-                  'Ya, Selesai'
-                )}
-              </button>
-            </div>
+      <Dialog
+        open={!!showCompleteConfirmation}
+        onOpenChange={(open) => {
+          if (!open && completingOrderId !== showCompleteConfirmation) handleCancelComplete();
+        }}
+      >
+        <DialogContent hideClose className="max-w-sm text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-primary">
+            <CheckCircle className="h-7 w-7" />
           </div>
-        </div>
-      )}
-
-    </div>
+          <DialogHeader className="pr-0 text-center">
+            <DialogTitle className="text-center text-xl">Selesaikan Pesanan</DialogTitle>
+            <DialogDescription className="text-center">
+              Anda yakin telah menyelesaikan pesanan ini dan penumpang sudah sampai di tujuan?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={handleCancelComplete}
+              disabled={completingOrderId === showCompleteConfirmation}
+            >
+              Batal
+            </Button>
+            <Button
+              size="lg"
+              onClick={() => showCompleteConfirmation && handleCompleteOrder(showCompleteConfirmation)}
+              loading={completingOrderId === showCompleteConfirmation}
+            >
+              {completingOrderId === showCompleteConfirmation ? 'Memproses…' : 'Ya, Selesai'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </PageContainer>
   );
 };
+
+/* ------------------------------------------------------------------ */
+/* Profil                                                              */
+/* ------------------------------------------------------------------ */
+
+const ProfileField: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div>
+    <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+    <dd className="mt-1 text-sm font-semibold">{children}</dd>
+  </div>
+);
 
 const Profile: React.FC = () => {
   const [driverProfile, setDriverProfile] = useState<any>(null);
@@ -918,24 +895,24 @@ const Profile: React.FC = () => {
     try {
       setLoading(true);
       setError('');
-      
+
       console.log('Fetching driver profile...');
       const profileResponse = await authAPI.getProfile();
       console.log('Profile response:', profileResponse);
-      
+
       // Extract user data from response
       const userData = profileResponse.user;
       console.log('User data:', userData);
-      
+
       if (userData) {
         // Fetch additional driver data (earnings, trips, etc.)
         let totalTrips = 0;
         let rating = 'N/A';
-        
+
         try {
           const earningsResponse = await driverAPI.getDriverEarnings();
           console.log('Earnings response for profile:', earningsResponse);
-          
+
           if (earningsResponse.earnings) {
             totalTrips = earningsResponse.earnings.total_trips || 0;
             // Calculate rating based on completed orders (mock calculation)
@@ -947,7 +924,7 @@ const Profile: React.FC = () => {
         } catch (earningsError) {
           console.log('Could not fetch earnings data:', earningsError);
         }
-        
+
         setDriverProfile({
           name: userData.name || 'Driver',
           email: userData.email || 'N/A',
@@ -962,7 +939,7 @@ const Profile: React.FC = () => {
       } else {
         throw new Error('No user data received');
       }
-      
+
     } catch (error: any) {
       console.error('Failed to fetch driver profile:', error);
       console.error('Profile error details:', {
@@ -971,7 +948,7 @@ const Profile: React.FC = () => {
         data: error.response?.data
       });
       setError(`Gagal memuat profil driver: ${error.message || 'Silakan coba lagi.'}`);
-      
+
       // Fallback to mock data for development
       setDriverProfile({
         name: 'Budi Santoso',
@@ -996,100 +973,99 @@ const Profile: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="p-6">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-            <p className="mt-4 text-gray-600">Memuat profil...</p>
-          </div>
-        </div>
-      </div>
+      <PageContainer className="max-w-3xl">
+        <Skeleton className="mb-6 h-8 w-40" />
+        <DetailSkeleton />
+      </PageContainer>
     );
   }
 
+  const vehicleLabel =
+    driverProfile?.vehicle_type === 'becak_listrik' ? 'Becak Listrik' :
+    driverProfile?.vehicle_type === 'becak_motor' ? 'Becak Motor' :
+    driverProfile?.vehicle_type === 'becak_manual' ? 'Becak Manual' :
+    driverProfile?.vehicle_type === 'andong' ? 'Andong' : 'Delman';
+
+  const isActive = driverProfile?.status === 'active';
+  const initials = (driverProfile?.name || 'D').split(' ').slice(0, 2).map((p: string) => p[0]).join('').toUpperCase();
+
+
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-6">Profil Saya</h1>
-      
+    <PageContainer className="max-w-3xl">
+      <PageHeader title="Profil Saya" />
+
       {error && (
-        <div className="mb-6 p-4 bg-red-50 text-red-700 rounded-md flex items-center">
-          <AlertCircle size={20} className="mr-2" />
+        <InlineAlert tone="error" className="mb-6">
           <span>{error}</span>
-        </div>
+          <button onClick={fetchDriverProfile} className="ml-2 font-semibold underline underline-offset-2">Coba lagi</button>
+        </InlineAlert>
       )}
-      
-      <div className="bg-white shadow rounded-lg overflow-hidden">
-        <div className="p-6 flex items-center border-b border-gray-200">
-          <div className="w-20 h-20 bg-gray-300 rounded-full flex items-center justify-center">
-            <User size={32} className="text-gray-600" />
-          </div>
-          <div className="ml-6">
-            <h2 className="text-xl font-semibold">{driverProfile?.name || 'Driver'}</h2>
-            <p className="text-gray-500">ID: {driverProfile?.driver_code || 'N/A'}</p>
-          </div>
-        </div>
-        
-        <div className="p-6 border-b border-gray-200">
-          <h3 className="text-lg font-medium mb-4">Informasi Pribadi</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-gray-500">Email</p>
-              <p className="font-medium">{driverProfile?.email || 'N/A'}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Nomor Telepon</p>
-              <p className="font-medium">{driverProfile?.phone || 'N/A'}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Tanggal Bergabung</p>
-              <p className="font-medium">{driverProfile?.join_date ? new Date(driverProfile.join_date).toLocaleDateString('id-ID') : 'N/A'}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Status</p>
-              <p className="inline-flex items-center">
-                <span className={`w-2 h-2 rounded-full mr-2 ${driverProfile?.status === 'active' ? 'bg-green-800' : 'bg-gray-400'}`}></span>
-                <span className="font-medium">{driverProfile?.status === 'active' ? 'Aktif' : 'Tidak Aktif'}</span>
-              </p>
+
+      <Card className="overflow-hidden">
+        <div className="relative bg-primary px-6 pb-6 pt-8 text-primary-foreground">
+          <div className="bg-weave pointer-events-none absolute inset-0 opacity-60" aria-hidden />
+          <div className="relative flex items-center gap-5">
+            <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-brand-yellow text-2xl font-extrabold text-brand-deep shadow-lg">
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <h2 className="truncate text-xl font-bold">{driverProfile?.name || 'Driver'}</h2>
+              <p className="mt-0.5 text-sm text-white/80">ID: {driverProfile?.driver_code || 'N/A'}</p>
+              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold">
+                <span className={cn('h-1.5 w-1.5 rounded-full', isActive ? 'bg-green-300' : 'bg-white/50')} />
+                {isActive ? 'Aktif' : 'Tidak Aktif'}
+              </span>
             </div>
           </div>
         </div>
-        
-        <div className="p-6">
-          <h3 className="text-lg font-medium mb-4">GreenBecak</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-gray-500">Kode Becak</p>
-              <p className="font-medium">{driverProfile?.driver_code || 'N/A'}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Jenis Kendaraan</p>
-              <p className="font-medium">
-                {driverProfile?.vehicle_type === 'becak_listrik' ? 'Becak Listrik' :
-                 driverProfile?.vehicle_type === 'becak_motor' ? 'Becak Motor' :
-                 driverProfile?.vehicle_type === 'becak_manual' ? 'Becak Manual' :
-                 driverProfile?.vehicle_type === 'andong' ? 'Andong' : 'Delman'}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Total Perjalanan</p>
-              <p className="font-medium">{driverProfile?.total_trips || 0}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Rating</p>
-              <p className="font-medium">{driverProfile?.rating ? `${driverProfile.rating}/5.0` : 'N/A'}</p>
-            </div>
+
+        <div className="grid grid-cols-2 divide-x border-b">
+          <div className="p-5 text-center">
+            <p className="tabular text-2xl font-extrabold">{driverProfile?.total_trips || 0}</p>
+            <p className="text-xs font-medium text-muted-foreground">Total Perjalanan</p>
+          </div>
+          <div className="p-5 text-center">
+            <p className="tabular text-2xl font-extrabold">{driverProfile?.rating ? `${driverProfile.rating}` : 'N/A'}<span className="text-sm font-semibold text-muted-foreground">/5.0</span></p>
+            <p className="text-xs font-medium text-muted-foreground">Rating</p>
           </div>
         </div>
-      </div>
-    </div>
+
+        <CardHeader className="pb-3">
+          <CardTitle>Informasi Pribadi</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <ProfileField label="Email">{driverProfile?.email || 'N/A'}</ProfileField>
+            <ProfileField label="Nomor Telepon">{driverProfile?.phone || 'N/A'}</ProfileField>
+            <ProfileField label="Tanggal Bergabung">
+              {driverProfile?.join_date ? new Date(driverProfile.join_date).toLocaleDateString('id-ID') : 'N/A'}
+            </ProfileField>
+            <ProfileField label="Status">{isActive ? 'Aktif' : 'Tidak Aktif'}</ProfileField>
+          </dl>
+        </CardContent>
+
+        <div className="border-t" />
+        <CardHeader className="pb-3">
+          <CardTitle>Informasi Becak</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <ProfileField label="Kode Becak">
+              <span className="rounded-md bg-muted px-2 py-0.5 font-mono">{driverProfile?.driver_code || 'N/A'}</span>
+            </ProfileField>
+            <ProfileField label="Jenis Kendaraan">{vehicleLabel}</ProfileField>
+          </dl>
+        </CardContent>
+      </Card>
+    </PageContainer>
   );
 };
 
+/* ------------------------------------------------------------------ */
+/* Keuangan                                                            */
+/* ------------------------------------------------------------------ */
+
 const DriverFinance: React.FC = () => {
-  const { orders } = useOrder();
-  const { user } = useAuth();
-  // Get driver ID from user data (driver_id) or fallback to hardcoded for testing
-  const driverId = (user as any)?.driver_id?.toString() || user?.id?.toString() || '1';
   const [showWithdrawalModal, setShowWithdrawalModal] = useState(false);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
@@ -1097,36 +1073,34 @@ const DriverFinance: React.FC = () => {
   const [selectedBank, setSelectedBank] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [accountName, setAccountName] = useState('');
-  
+
   // Real API data state
   const [driverEarnings, setDriverEarnings] = useState<any>(null);
   const [driverWithdrawals, setDriverWithdrawals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // Error khusus formulir penarikan (ditampilkan di dalam dialog)
+  const [formError, setFormError] = useState('');
   const [submittingWithdrawal, setSubmittingWithdrawal] = useState(false);
-  
+
   // Fetch driver financial data from API
   const fetchDriverFinancialData = async () => {
     try {
       setLoading(true);
       setError('');
-      
+
       // Fetch earnings
       const earningsResponse = await driverAPI.getDriverEarnings();
-      console.log('DriverFinance - Earnings response:', earningsResponse);
-      console.log('DriverFinance - Earnings response.earnings:', earningsResponse.earnings);
-      console.log('DriverFinance - Earnings response.earnings?.total_earnings:', earningsResponse.earnings?.total_earnings);
-      console.log('DriverFinance - Setting driverEarnings to:', earningsResponse.earnings || null);
       setDriverEarnings(earningsResponse.earnings || null);
-      
+
       // Fetch withdrawals
       const withdrawalsResponse = await driverAPI.getDriverWithdrawals();
       setDriverWithdrawals(withdrawalsResponse.withdrawals || []);
-      
+
     } catch (error: any) {
       console.error('Failed to fetch driver financial data:', error);
       setError('Gagal memuat data keuangan. Silakan coba lagi.');
-      
+
       // Set empty data if API fails
       setDriverEarnings(null);
       setDriverWithdrawals([]);
@@ -1139,26 +1113,6 @@ const DriverFinance: React.FC = () => {
   useEffect(() => {
     fetchDriverFinancialData();
   }, []);
-
-  // Debug: Log driverEarnings whenever it changes
-  useEffect(() => {
-    console.log('DriverFinance - driverEarnings updated:', driverEarnings);
-    console.log('DriverFinance - driverEarnings.total_earnings:', driverEarnings?.total_earnings);
-    console.log('DriverFinance - driverEarnings.today_earnings:', driverEarnings?.today_earnings);
-    console.log('DriverFinance - driverEarnings.completed_orders:', driverEarnings?.completed_orders);
-    console.log('DriverFinance - driverEarnings.today_trips:', driverEarnings?.today_trips);
-    console.log('DriverFinance - driverEarnings.monthly_earnings:', driverEarnings?.monthly_earnings);
-    console.log('DriverFinance - driverEarnings.monthly_trips:', driverEarnings?.monthly_trips);
-  }, [driverEarnings]);
-
-  const completedOrders = orders.filter(
-    order => order.status === 'completed' && order.driverId === driverId
-  );
-
-  const totalEarnings = driverEarnings?.total_earnings || completedOrders.reduce(
-    (sum, order) => sum + (order.distanceOption?.price || 0), 
-    0
-  );
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -1178,26 +1132,24 @@ const DriverFinance: React.FC = () => {
     }).format(date);
   };
 
-
-
   const handleWithdrawalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!withdrawalAmount || !selectedBank || !accountNumber || !accountName) {
-      setError('Semua field harus diisi!');
+      setFormError('Semua field harus diisi!');
       return;
     }
-    
+
     const amount = parseFloat(withdrawalAmount);
     if (isNaN(amount) || amount <= 0) {
-      setError('Jumlah penarikan harus valid!');
+      setFormError('Jumlah penarikan harus valid!');
       return;
     }
-    
+
     try {
       setSubmittingWithdrawal(true);
-      setError('');
-      
+      setFormError('');
+
       const withdrawalData = {
         amount: amount,
         bank_name: selectedBank,
@@ -1205,22 +1157,22 @@ const DriverFinance: React.FC = () => {
         account_name: accountName,
         notes: `Penarikan ke ${selectedBank}`
       };
-      
+
       await driverAPI.createWithdrawal(withdrawalData);
-      
+
       // Refresh data after successful withdrawal
       await fetchDriverFinancialData();
-      
+
       setShowWithdrawalModal(false);
       // Reset form
       setWithdrawalAmount('');
       setSelectedBank('');
       setAccountNumber('');
       setAccountName('');
-      
+
     } catch (error: any) {
       console.error('Failed to create withdrawal:', error);
-      setError('Gagal mengajukan penarikan. Silakan coba lagi.');
+      setFormError('Gagal mengajukan penarikan. Silakan coba lagi.');
     } finally {
       setSubmittingWithdrawal(false);
     }
@@ -1240,508 +1192,314 @@ const DriverFinance: React.FC = () => {
     { code: 'DBS', name: 'DBS Indonesia' }
   ];
 
+  const pendingTotal = driverWithdrawals.filter(w => w.status === 'pending').reduce((sum, w) => sum + w.amount, 0);
+  const completedTotal = driverWithdrawals.filter(w => w.status === 'completed').reduce((sum, w) => sum + w.amount, 0);
+  const avgPerTrip = driverEarnings?.total_earnings && driverEarnings?.completed_orders && driverEarnings.completed_orders > 0
+    ? driverEarnings.total_earnings / driverEarnings.completed_orders
+    : 0;
+
   return (
-    <div className="p-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold mb-2">Keuangan Saya</h1>
-        <p className="text-gray-600">Kelola pendapatan dan penarikan saldo Anda</p>
-        {/* Debug info */}
-        <div className="text-xs text-gray-500 mt-2">
-          Loading: {loading.toString()} | Error: {error} | DriverEarnings: {driverEarnings ? 'Loaded' : 'Not loaded'}
-        </div>
-      </div>
-
-      {/* Loading State */}
-      {loading && (
-        <div className="text-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Memuat data keuangan...</p>
-        </div>
-      )}
-
-      {/* Error State */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-          <p className="text-red-800">{error}</p>
-        </div>
-      )}
+    <PageContainer>
+      <PageHeader
+        title="Keuangan Saya"
+        description="Kelola pendapatan dan penarikan saldo Anda."
+        actions={
+          <Button onClick={() => { setFormError(''); setShowWithdrawalModal(true); }}>
+            <Wallet />
+            Ajukan Penarikan
+          </Button>
+        }
+      />
 
       {/* Key Metrics */}
-      {!loading && !error && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center mb-4">
-            <Wallet className="w-8 h-8 text-blue-500 mr-3" />
-            <div>
-              <h3 className="text-sm font-medium text-gray-500">Total Pendapatan</h3>
-              <p className="text-2xl font-bold text-blue-600">
-                {formatCurrency(driverEarnings?.total_earnings || 0)}
-              </p>
-            </div>
-          </div>
+      {loading ? (
+        <StatGridSkeleton className="mb-8" />
+      ) : error ? (
+        <ErrorState className="mb-8" title="Data keuangan gagal dimuat" message={error} onRetry={fetchDriverFinancialData} />
+      ) : (
+        <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <StatCard tone="primary" label="Total Pendapatan" value={formatCurrency(driverEarnings?.total_earnings || 0)} icon={<Wallet />} />
+          <StatCard
+            label="Pendapatan Hari Ini"
+            value={formatCurrency(driverEarnings?.today_earnings || 0)}
+            icon={<TrendingUp />}
+            hint={`Bulan ini: ${formatCurrency(driverEarnings?.monthly_earnings || 0)}`}
+          />
+          <StatCard
+            label="Perjalanan Hari Ini"
+            value={driverEarnings?.today_trips || 0}
+            icon={<Target />}
+            hint={`Bulan ini: ${driverEarnings?.monthly_trips || 0} • Total: ${driverEarnings?.completed_orders || 0}`}
+          />
+          <StatCard label="Rata-rata per Trip" value={formatCurrency(avgPerTrip)} icon={<Award />} />
         </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center mb-4">
-            <TrendingUp className="w-8 h-8 text-green-600 mr-3" />
-            <div>
-              <h3 className="text-sm font-medium text-gray-500">Pendapatan Hari Ini</h3>
-              <p className="text-2xl font-bold text-green-600">
-                {formatCurrency(driverEarnings?.today_earnings || 0)}
-              </p>
-            </div>
-          </div>
-          <div className="mt-2 text-sm text-gray-500">
-            Bulan ini: {formatCurrency(driverEarnings?.monthly_earnings || 0)}
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center mb-4">
-            <Target className="w-8 h-8 text-orange-500 mr-3" />
-            <div>
-              <h3 className="text-sm font-medium text-gray-500">Perjalanan Hari Ini</h3>
-              <p className="text-2xl font-bold text-orange-600">
-                {driverEarnings?.today_trips || 0}
-              </p>
-            </div>
-          </div>
-          <div className="mt-2 text-sm text-gray-500">
-            Bulan ini: {driverEarnings?.monthly_trips || 0} • Total: {driverEarnings?.completed_orders || 0}
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center mb-4">
-            <Award className="w-8 h-8 text-purple-500 mr-3" />
-            <div>
-              <h3 className="text-sm font-medium text-gray-500">Rata-rata per Trip</h3>
-              <p className="text-2xl font-bold text-purple-600">
-                {formatCurrency(driverEarnings?.total_earnings && driverEarnings?.completed_orders && driverEarnings.completed_orders > 0 ? 
-                  driverEarnings.total_earnings / driverEarnings.completed_orders : 0)}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
       )}
 
-      {/* Status Penarikan */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold mb-4 flex items-center">
-            <CreditCard className="w-5 h-5 mr-2" />
-            Status Penarikan
-          </h3>
-          <div className="space-y-4">
-            {driverWithdrawals.length > 0 ? (
+      <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Status Penarikan */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-primary" />
+              Status Penarikan
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {loading ? (
               <>
-                <div className="flex justify-between items-center p-3 bg-yellow-50 rounded-lg">
+                <Skeleton className="h-16 w-full rounded-lg" />
+                <Skeleton className="h-16 w-full rounded-lg" />
+              </>
+            ) : driverWithdrawals.length > 0 ? (
+              <>
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
                   <div>
-                    <p className="font-medium text-yellow-800">Penarikan Pending</p>
-                    <p className="text-sm text-yellow-600">Menunggu approval admin</p>
+                    <p className="text-sm font-semibold text-amber-900">Penarikan Pending</p>
+                    <p className="text-xs text-amber-700">Menunggu approval admin</p>
                   </div>
-                  <span className="text-lg font-bold text-yellow-800">
-                    {formatCurrency(driverWithdrawals.filter(w => w.status === 'pending').reduce((sum, w) => sum + w.amount, 0))}
-                  </span>
+                  <span className="tabular text-lg font-bold text-amber-900">{formatCurrency(pendingTotal)}</span>
                 </div>
-                <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-green-200 bg-green-50 p-4">
                   <div>
-                    <p className="font-medium text-green-800">Penarikan Selesai</p>
-                    <p className="text-sm text-green-600">Total yang sudah ditarik</p>
+                    <p className="text-sm font-semibold text-green-900">Penarikan Selesai</p>
+                    <p className="text-xs text-green-700">Total yang sudah ditarik</p>
                   </div>
-                  <span className="text-lg font-bold text-green-800">
-                    {formatCurrency(driverWithdrawals.filter(w => w.status === 'completed').reduce((sum, w) => sum + w.amount, 0))}
-                  </span>
+                  <span className="tabular text-lg font-bold text-green-900">{formatCurrency(completedTotal)}</span>
                 </div>
               </>
             ) : (
-              <div className="text-center py-6 text-gray-500">
-                <CreditCard className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-                <p>Belum ada data penarikan</p>
-              </div>
+              <EmptyState compact icon={<CreditCard />} title="Belum ada data penarikan" className="py-4" />
             )}
-            <div className="text-center pt-2">
-              <button 
-                onClick={() => setShowWithdrawalModal(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium"
-              >
-                Ajukan Penarikan
-              </button>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold mb-4">Ringkasan Performa</h3>
-          <div className="space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-gray-600">Hari Ini</span>
-              <span className="font-medium">{formatCurrency(driverEarnings?.today_earnings || 0)}</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-gray-600">Bulan Ini</span>
-              <span className="font-medium">{formatCurrency(driverEarnings?.monthly_earnings || 0)}</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-gray-600">Total Semua Waktu</span>
-              <span className="font-medium">{formatCurrency(driverEarnings?.total_earnings || 0)}</span>
-            </div>
-          </div>
-        </div>
+        {/* Ringkasan */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Ringkasan Performa</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="divide-y">
+              {[
+                { label: 'Hari Ini', value: driverEarnings?.today_earnings },
+                { label: 'Bulan Ini', value: driverEarnings?.monthly_earnings },
+                { label: 'Total Semua Waktu', value: driverEarnings?.total_earnings },
+              ].map((row) => (
+                <div key={row.label} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                  <dt className="text-sm text-muted-foreground">{row.label}</dt>
+                  <dd className="tabular font-semibold">
+                    {loading ? <Skeleton className="h-5 w-24" /> : formatCurrency(row.value || 0)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Recent Transactions */}
-      <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-semibold">Transaksi Terbaru</h3>
-        </div>
-        <div className="divide-y divide-gray-200">
-          {driverWithdrawals.length > 0 ? (
-            driverWithdrawals.map((withdrawal: any) => (
-              <div 
-                key={withdrawal.id} 
-                className="px-6 py-4 flex items-center justify-between hover:bg-gray-50 cursor-pointer"
-                onClick={() => handleTransactionClick(withdrawal)}
-              >
-                <div className="flex items-center">
-                  <div className="mr-3">
-                    <ArrowDownLeft size={16} className="text-red-600" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-gray-900">Penarikan #{withdrawal.id}</p>
-                    <p className="text-sm text-gray-500">{formatDate(new Date(withdrawal.created_at))}</p>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b">
+          <CardTitle>Transaksi Terbaru</CardTitle>
+          <CardDescription>Ketuk transaksi untuk melihat detailnya.</CardDescription>
+        </CardHeader>
+        {loading ? (
+          <div className="divide-y">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="flex items-center justify-between px-6 py-4">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-9 w-9 rounded-full" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-24" />
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-semibold text-red-600">
-                    -{formatCurrency(withdrawal.amount)}
-                  </p>
-                  <span className={`text-xs capitalize ${
-                    withdrawal.status === 'pending' ? 'text-yellow-600' : 
-                    withdrawal.status === 'completed' ? 'text-green-600' : 'text-gray-500'
-                  }`}>
-                    {withdrawal.status}
-                  </span>
-                </div>
+                <Skeleton className="h-5 w-20" />
               </div>
-            ))
-          ) : (
-            <div className="px-6 py-8 text-center text-gray-500">
-              <CreditCard className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-              <p>Belum ada transaksi penarikan</p>
-            </div>
-          )}
-        </div>
-      </div>
+            ))}
+          </div>
+        ) : driverWithdrawals.length > 0 ? (
+          <ul className="divide-y">
+            {driverWithdrawals.map((withdrawal: any) => (
+              <li key={withdrawal.id}>
+                <button
+                  className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-muted/50"
+                  onClick={() => handleTransactionClick(withdrawal)}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+                      <ArrowDownLeft className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">Penarikan #{withdrawal.id}</p>
+                      <p className="text-xs text-muted-foreground">{formatDate(new Date(withdrawal.created_at))}</p>
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="tabular text-sm font-bold text-red-600">-{formatCurrency(withdrawal.amount)}</p>
+                    <WithdrawalStatusBadge status={withdrawal.status} />
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState compact icon={<CreditCard />} title="Belum ada transaksi penarikan" />
+        )}
+      </Card>
 
       {/* Transaction Detail Modal */}
-      {showTransactionModal && selectedTransaction && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Detail Transaksi</h3>
-              <button
-                onClick={() => setShowTransactionModal(false)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600">Jenis Transaksi</span>
-                <span className="font-medium capitalize">Penarikan</span>
+      <Dialog open={showTransactionModal && !!selectedTransaction} onOpenChange={setShowTransactionModal}>
+        <DialogContent>
+          {selectedTransaction && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Detail Transaksi</DialogTitle>
+                <DialogDescription>Penarikan #{selectedTransaction.id}</DialogDescription>
+              </DialogHeader>
+              <div className="rounded-xl bg-muted/60 p-4 text-center">
+                <p className="text-xs font-medium text-muted-foreground">Jumlah</p>
+                <p className="tabular text-2xl font-extrabold text-red-600">-{formatCurrency(selectedTransaction.amount)}</p>
+                <div className="mt-2"><WithdrawalStatusBadge status={selectedTransaction.status} /></div>
               </div>
-              
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600">Jumlah</span>
-                <span className="font-bold text-red-600">
-                  -{formatCurrency(selectedTransaction.amount)}
-                </span>
-              </div>
-              
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600">Tanggal</span>
-                <span className="font-medium">{formatDate(new Date(selectedTransaction.created_at))}</span>
-              </div>
-              
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600">Status</span>
-                <span className={`font-medium capitalize ${
-                  selectedTransaction.status === 'pending' ? 'text-yellow-600' : 
-                  selectedTransaction.status === 'completed' ? 'text-green-600' : 'text-gray-600'
-                }`}>
-                  {selectedTransaction.status}
-                </span>
-              </div>
-
-              {/* Detail Penarikan */}
-              <div className="border-t pt-4">
-                <h4 className="font-medium mb-3">Detail Penarikan</h4>
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">ID Penarikan</span>
-                    <span className="font-medium">#{selectedTransaction.id}</span>
+              <dl className="divide-y text-sm">
+                {[
+                  ['Jenis Transaksi', 'Penarikan'],
+                  ['ID Penarikan', `#${selectedTransaction.id}`],
+                  ['Jumlah', formatCurrency(selectedTransaction.amount)],
+                  ['Tanggal Dibuat', formatDate(new Date(selectedTransaction.created_at))],
+                  ...(selectedTransaction.updated_at
+                    ? [['Tanggal Update', formatDate(new Date(selectedTransaction.updated_at))]]
+                    : []),
+                ].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4 py-2.5">
+                    <dt className="text-muted-foreground">{k}</dt>
+                    <dd className="font-semibold">{v}</dd>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Jumlah</span>
-                    <span className="font-medium">{formatCurrency(selectedTransaction.amount)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Status</span>
-                    <span className={`font-medium capitalize ${
-                      selectedTransaction.status === 'pending' ? 'text-yellow-600' : 
-                      selectedTransaction.status === 'completed' ? 'text-green-600' : 'text-gray-600'
-                    }`}>
-                      {selectedTransaction.status}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Tanggal Dibuat</span>
-                    <span className="font-medium">{formatDate(new Date(selectedTransaction.created_at))}</span>
-                  </div>
-                  {selectedTransaction.updated_at && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Tanggal Update</span>
-                      <span className="font-medium">{formatDate(new Date(selectedTransaction.updated_at))}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-            
-            <div className="mt-6">
-              <button
-                onClick={() => setShowTransactionModal(false)}
-                className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200"
-              >
+                ))}
+              </dl>
+              <Button variant="outline" className="w-full" onClick={() => setShowTransactionModal(false)}>
                 Tutup
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-
+              </Button>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Withdrawal Modal */}
-      {showWithdrawalModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Ajukan Penarikan Saldo</h3>
-              <button
-                onClick={() => setShowWithdrawalModal(false)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X size={20} />
-              </button>
+      <Dialog open={showWithdrawalModal} onOpenChange={(open) => !submittingWithdrawal && setShowWithdrawalModal(open)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ajukan Penarikan Saldo</DialogTitle>
+            <DialogDescription>Dana akan ditransfer setelah disetujui admin.</DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleWithdrawalSubmit} className="space-y-4">
+            {formError && <InlineAlert tone="error" onClose={() => setFormError('')}>{formError}</InlineAlert>}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="wd-amount">Jumlah Penarikan</Label>
+              <Input
+                id="wd-amount"
+                type="number"
+                inputMode="numeric"
+                value={withdrawalAmount}
+                onChange={(e) => setWithdrawalAmount(e.target.value)}
+                placeholder="Masukkan jumlah"
+                min="10000"
+                max={driverEarnings?.total_earnings || 0}
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                Saldo tersedia: <span className="font-semibold text-foreground">{formatCurrency(driverEarnings?.total_earnings || 0)}</span>
+              </p>
             </div>
-            
-            <form onSubmit={handleWithdrawalSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Jumlah Penarikan
-                </label>
-                <input
-                  type="number"
-                  value={withdrawalAmount}
-                  onChange={(e) => setWithdrawalAmount(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Masukkan jumlah"
-                  min="10000"
-                  max={driverEarnings?.total_earnings || 0}
-                  required
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Saldo tersedia: {formatCurrency(driverEarnings?.total_earnings || 0)}
-                </p>
-              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Bank
-                </label>
-                <select
-                  value={selectedBank}
-                  onChange={(e) => setSelectedBank(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  required
-                >
-                  <option value="">Pilih Bank</option>
-                  {banks.map((bank) => (
-                    <option key={bank.code} value={bank.code}>
-                      {bank.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="wd-bank">Bank</Label>
+              <Select id="wd-bank" value={selectedBank} onChange={(e) => setSelectedBank(e.target.value)} required>
+                <option value="">Pilih Bank</option>
+                {banks.map((bank) => (
+                  <option key={bank.code} value={bank.code}>
+                    {bank.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Nomor Rekening
-                </label>
-                <input
-                  type="text"
-                  value={accountNumber}
-                  onChange={(e) => setAccountNumber(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Masukkan nomor rekening"
-                  required
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="wd-account">Nomor Rekening</Label>
+              <Input
+                id="wd-account"
+                type="text"
+                inputMode="numeric"
+                value={accountNumber}
+                onChange={(e) => setAccountNumber(e.target.value)}
+                placeholder="Masukkan nomor rekening"
+                required
+              />
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Nama Pemilik Rekening
-                </label>
-                <input
-                  type="text"
-                  value={accountName}
-                  onChange={(e) => setAccountName(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Masukkan nama pemilik rekening"
-                  required
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="wd-name">Nama Pemilik Rekening</Label>
+              <Input
+                id="wd-name"
+                type="text"
+                value={accountName}
+                onChange={(e) => setAccountName(e.target.value)}
+                placeholder="Masukkan nama pemilik rekening"
+                required
+              />
+            </div>
 
-              <div className="flex space-x-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowWithdrawalModal(false)}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingWithdrawal}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-blue-400"
-                >
-                  {submittingWithdrawal ? 'Mengajukan...' : 'Ajukan Penarikan'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+            <DialogFooter className="pt-2">
+              <Button type="button" variant="outline" onClick={() => setShowWithdrawalModal(false)} disabled={submittingWithdrawal}>
+                Batal
+              </Button>
+              <Button type="submit" loading={submittingWithdrawal}>
+                {submittingWithdrawal ? 'Mengajukan…' : 'Ajukan Penarikan'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </PageContainer>
   );
 };
 
+/* ------------------------------------------------------------------ */
+/* Shell                                                               */
+/* ------------------------------------------------------------------ */
+
+const DRIVER_NAV: DashboardNavItem[] = [
+  { to: '/driver', label: 'Beranda', icon: List },
+  { to: '/driver/finance', label: 'Keuangan', icon: DollarSign },
+  { to: '/driver/profile', label: 'Profil', icon: User },
+];
+
 const DriverDashboard: React.FC = () => {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const navigate = useNavigate();
-  
+
   const handleLogout = () => {
     logout();
     navigate('/');
   };
 
   return (
-    <div className="flex h-screen bg-gray-100">
-      {/* Sidebar for larger screens */}
-      <div className="hidden md:flex md:flex-shrink-0">
-        <div className="flex flex-col w-64 bg-blue-800">
-          <div className="flex items-center h-16 px-4 bg-blue-900">
-            <div className="flex items-center">
-              <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-sm font-bold">GT</span>
-              </div>
-              <span className="ml-2 text-white text-lg font-semibold">Pengayuh Panel</span>
-            </div>
-          </div>
-          <div className="flex flex-col flex-grow pt-5 overflow-y-auto">
-            <nav className="flex-1 px-2 space-y-1">
-              <Link to="/driver" className="group flex items-center px-2 py-2 text-sm font-medium rounded-md text-white bg-blue-900">
-                <List className="mr-3 h-6 w-6 text-blue-300" />
-                Dashboard
-              </Link>
-              <Link to="/driver/profile" className="group flex items-center px-2 py-2 text-sm font-medium rounded-md text-blue-100 hover:bg-blue-700 hover:text-white">
-                <User className="mr-3 h-6 w-6 text-blue-300" />
-                Profil
-              </Link>
-              <Link to="/driver/finance" className="group flex items-center px-2 py-2 text-sm font-medium rounded-md text-blue-100 hover:bg-blue-700 hover:text-white">
-                <DollarSign className="mr-3 h-6 w-6 text-blue-300" />
-                Keuangan
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="group flex items-center px-2 py-2 text-sm font-medium rounded-md text-blue-100 hover:bg-blue-700 hover:text-white w-full text-left"
-              >
-                <LogOut className="mr-3 h-6 w-6 text-blue-300" />
-                Keluar
-              </button>
-            </nav>
-          </div>
-        </div>
-      </div>
-      
-      <div className="flex flex-col flex-1 overflow-hidden">
-        {/* Top navigation for mobile */}
-        <div className="md:hidden">
-          <div className="flex items-center justify-between bg-blue-800 border-b border-blue-700 px-4 py-2">
-            <div className="flex items-center">
-              <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-sm font-bold">GT</span>
-              </div>
-              <span className="ml-2 text-white text-lg font-semibold">Driver</span>
-            </div>
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-md text-blue-200 hover:text-white focus:outline-none"
-            >
-              {isMobileMenuOpen ? <ChevronUp size={24} /> : <ChevronDown size={24} />}
-            </button>
-          </div>
-          
-          {/* Mobile menu */}
-          {isMobileMenuOpen && (
-            <div className="bg-blue-800 pt-2 pb-3 space-y-1 sm:px-3">
-              <Link 
-                to="/driver" 
-                className="block px-3 py-2 rounded-md text-base font-medium text-white bg-blue-900"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Dashboard
-              </Link>
-              <Link 
-                to="/driver/profile" 
-                className="block px-3 py-2 rounded-md text-base font-medium text-blue-100 hover:bg-blue-700 hover:text-white"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Profil
-              </Link>
-              <Link 
-                to="/driver/finance" 
-                className="block px-3 py-2 rounded-md text-base font-medium text-blue-100 hover:bg-blue-700 hover:text-white"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Keuangan
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-blue-100 hover:bg-blue-700 hover:text-white"
-              >
-                Keluar
-              </button>
-            </div>
-          )}
-        </div>
-        
-        {/* Main content */}
-        <main className="flex-1 overflow-y-auto bg-gray-100">
-          <Routes>
-            <Route path="/" element={<DriverHome />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/finance" element={<DriverFinance />} />
-          </Routes>
-        </main>
-      </div>
-    </div>
+    <DashboardLayout
+      roleLabel="Panel Pengayuh"
+      navItems={DRIVER_NAV}
+      userName={user?.name || user?.username}
+      onLogout={handleLogout}
+      mobileBottomNav
+    >
+      <Routes>
+        <Route path="/" element={<DriverHome />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/finance" element={<DriverFinance />} />
+      </Routes>
+    </DashboardLayout>
   );
 };
 
