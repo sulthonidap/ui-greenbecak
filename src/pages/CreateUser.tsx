@@ -142,20 +142,20 @@ const CreateUser: React.FC = () => {
   };
 
   return (
-    <div className="p-6">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="mb-6">
         <button
           onClick={() => navigate('/admin/users')}
-          className="flex items-center text-gray-600 hover:text-gray-800 mb-4"
+          className="mb-4 inline-flex items-center rounded-md text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Kembali ke User Management
         </button>
         <h1 className="text-2xl font-bold text-gray-900">Tambah User Baru</h1>
-        <p className="text-gray-600 mt-2">Isi informasi lengkap user baru untuk sistem GreenBecak</p>
+        <p className="text-gray-600 mt-2">Isi informasi lengkap user baru untuk sistem BecakJogja</p>
       </div>
 
-      <div className="bg-white rounded-lg shadow">
+      <div className="bg-card rounded-xl shadow-soft border">
         <div className="px-6 py-4 border-b border-gray-200">
           <div className="flex items-center">
             <UserPlus className="w-6 h-6 text-green-600 mr-3" />
@@ -179,7 +179,7 @@ const CreateUser: React.FC = () => {
                    value={formData.name}
                    onChange={handleInputChange}
                    required
-                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                    placeholder="Masukkan nama lengkap"
                  />
                </div>
@@ -195,7 +195,7 @@ const CreateUser: React.FC = () => {
                    value={formData.email}
                    onChange={handleInputChange}
                    required
-                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                    placeholder="user@email.com"
                  />
                </div>
@@ -211,7 +211,7 @@ const CreateUser: React.FC = () => {
                    value={formData.phone}
                    onChange={handleInputChange}
                    required
-                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                    placeholder="08123456789"
                  />
                </div>
@@ -226,7 +226,7 @@ const CreateUser: React.FC = () => {
                    value={formData.role}
                    onChange={handleInputChange}
                    required
-                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                  >
                    <option value="driver">Driver</option>
                    <option value="admin">Admin</option>
@@ -251,7 +251,7 @@ const CreateUser: React.FC = () => {
                   value={formData.username}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                   placeholder="username"
                 />
               </div>
@@ -269,7 +269,7 @@ const CreateUser: React.FC = () => {
                     onChange={handleInputChange}
                     required
                     minLength={6}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent pr-10"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent pr-10 bg-card shadow-sm"
                     placeholder="Minimal 6 karakter"
                   />
                   <button
@@ -294,7 +294,7 @@ const CreateUser: React.FC = () => {
                      value={formData.confirmPassword}
                      onChange={handleInputChange}
                      required
-                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent pr-10"
+                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent pr-10 bg-card shadow-sm"
                      placeholder="Ulangi password"
                    />
                    <button
@@ -324,7 +324,7 @@ const CreateUser: React.FC = () => {
                      value={formData.vehicleType}
                      onChange={handleInputChange}
                      required
-                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                    >
                      <option value="becak-listrik">Becak Listrik</option>
                      <option value="delman">Delman</option>
@@ -342,7 +342,7 @@ const CreateUser: React.FC = () => {
                      value={formData.vehicleCode}
                      onChange={handleInputChange}
                      required
-                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                      placeholder="BL001 atau DL001"
                    />
                  </div>
@@ -358,7 +358,7 @@ const CreateUser: React.FC = () => {
                      value={formData.licenseNumber}
                      onChange={handleInputChange}
                      required
-                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                      placeholder="1234567890"
                    />
                  </div>
@@ -378,7 +378,7 @@ const CreateUser: React.FC = () => {
                onChange={handleInputChange}
                required
                rows={3}
-               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                placeholder="Masukkan alamat lengkap"
              />
            </div>
@@ -398,7 +398,7 @@ const CreateUser: React.FC = () => {
                    value={formData.emergencyContact}
                    onChange={handleInputChange}
                    required
-                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                    placeholder="Nama keluarga atau teman"
                  />
                </div>
@@ -414,7 +414,7 @@ const CreateUser: React.FC = () => {
                    value={formData.emergencyPhone}
                    onChange={handleInputChange}
                    required
-                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                    placeholder="08123456789"
                  />
                </div>
@@ -426,7 +426,7 @@ const CreateUser: React.FC = () => {
             <button
               type="button"
               onClick={handleCancel}
-              className="flex items-center px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+              className="flex items-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-card hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
             >
               <X className="w-4 h-4 mr-2" />
               Batal
@@ -434,7 +434,7 @@ const CreateUser: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save className="w-4 h-4 mr-2" />
               {isSubmitting ? 'Menyimpan...' : 'Simpan User'}

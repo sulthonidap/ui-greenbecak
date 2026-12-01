@@ -18,6 +18,8 @@ export default {
       colors: {
         // Semua `green-*` lama diselaraskan ke hijau brand BecakJogja (#047857 = green-700)
         green: colors.emerald,
+        // Abu-abu lama diganti netral hangat agar senada dengan token warna baru
+        gray: colors.stone,
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

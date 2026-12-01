@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, User, Mail, Phone, MapPin, Car, Shield, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { adminAPI } from '../services/api';
 import { showSuccess, showError } from '../utils/toast';
+import { FormSkeleton } from '@/components/common/Skeletons';
 
 interface User {
   id: string;
@@ -217,13 +218,8 @@ const EditUser: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="p-6">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-            <p className="mt-4 text-gray-600">Memuat data user...</p>
-          </div>
-        </div>
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8" role="status" aria-label="Memuat data user...">
+        <FormSkeleton fields={10} />
       </div>
     );
   }
@@ -254,20 +250,20 @@ const EditUser: React.FC = () => {
   }
 
   return (
-    <div className="p-6">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="mb-6">
         <button
           onClick={() => navigate('/admin/users')}
-          className="flex items-center text-gray-600 hover:text-gray-800 mb-4"
+          className="mb-4 inline-flex items-center rounded-md text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Kembali ke User Management
         </button>
-        <h1 className="text-3xl font-bold text-gray-900">Edit User</h1>
+        <h1 className="text-2xl font-bold text-gray-900 sm:text-[1.75rem]">Edit User</h1>
         <p className="text-gray-600 mt-2">Perbarui informasi user</p>
       </div>
 
-      <div className="bg-white rounded-lg shadow">
+      <div className="bg-card rounded-xl shadow-soft border">
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {error && (
             <div className="bg-red-50 border border-red-200 rounded-md p-4">
@@ -301,7 +297,7 @@ const EditUser: React.FC = () => {
                   value={formData.name}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                 />
               </div>
               
@@ -315,7 +311,7 @@ const EditUser: React.FC = () => {
                   value={formData.email}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                 />
               </div>
               
@@ -329,7 +325,7 @@ const EditUser: React.FC = () => {
                   value={formData.phone}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                 />
               </div>
               
@@ -343,7 +339,7 @@ const EditUser: React.FC = () => {
                   value={formData.username}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                 />
               </div>
               
@@ -358,7 +354,7 @@ const EditUser: React.FC = () => {
                     value={formData.password}
                     onChange={handleInputChange}
                     required={!user?.password}
-                    className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                    className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                   />
                   <button
                     type="button"
@@ -383,7 +379,7 @@ const EditUser: React.FC = () => {
                   value={formData.role}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                 >
                   <option value="customer">Customer</option>
                   <option value="driver">Driver</option>
@@ -409,7 +405,7 @@ const EditUser: React.FC = () => {
                 onChange={handleInputChange}
                 required
                 rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
               />
             </div>
           </div>
@@ -430,7 +426,7 @@ const EditUser: React.FC = () => {
                   name="emergencyContact"
                   value={formData.emergencyContact}
                   onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                 />
               </div>
               
@@ -443,7 +439,7 @@ const EditUser: React.FC = () => {
                   name="emergencyPhone"
                   value={formData.emergencyPhone}
                   onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                 />
               </div>
             </div>
@@ -466,7 +462,7 @@ const EditUser: React.FC = () => {
                     value={formData.vehicleType}
                     onChange={handleInputChange}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                   >
                     <option value="becak-listrik">Becak Listrik</option>
                     <option value="delman">Delman</option>
@@ -483,7 +479,7 @@ const EditUser: React.FC = () => {
                     value={formData.vehicleCode}
                     onChange={handleInputChange}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                   />
                 </div>
                 
@@ -497,7 +493,7 @@ const EditUser: React.FC = () => {
                     value={formData.licenseNumber}
                     onChange={handleInputChange}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                   />
                 </div>
               </div>
@@ -519,7 +515,7 @@ const EditUser: React.FC = () => {
                 value={formData.status}
                 onChange={handleInputChange}
                 required
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
               >
                 <option value="active">Aktif</option>
                 <option value="inactive">Tidak Aktif</option>
@@ -539,7 +535,7 @@ const EditUser: React.FC = () => {
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? (
                 <>

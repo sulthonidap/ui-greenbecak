@@ -312,7 +312,7 @@ const CustomerManagement: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       {/* Success Message */}
       {showSuccessMessage && (
         <div className="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50">
@@ -326,7 +326,7 @@ const CustomerManagement: React.FC = () => {
           <div className="flex items-center space-x-4">
             
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Customer Management</h1>
+              <h1 className="text-2xl font-bold text-gray-900 sm:text-[1.75rem]">Customer Management</h1>
               <p className="text-gray-600">Daftar customer yang pernah melakukan order</p>
             </div>
           </div>
@@ -336,7 +336,7 @@ const CustomerManagement: React.FC = () => {
         
 
         {/* Filters */}
-        <div className="bg-white rounded-lg shadow mb-6">
+        <div className="bg-card rounded-xl shadow-soft mb-6 border">
           <div className="p-6 border-b border-gray-200">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Filter & Pencarian</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -347,21 +347,21 @@ const CustomerManagement: React.FC = () => {
                   placeholder="Cari customer..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                 />
               </div>
               
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
               >
                 <option value="all">Semua Status</option>
                 <option value="active">Aktif</option>
                 <option value="inactive">Tidak Aktif</option>
               </select>
               
-              <button className="flex items-center justify-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+              <button className="flex items-center justify-center space-x-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-brand-dark transition-colors">
                 <Filter className="w-4 h-4" />
                 <span>Filter</span>
               </button>
@@ -370,7 +370,7 @@ const CustomerManagement: React.FC = () => {
         </div>
 
         {/* Customer List */}
-        <div className="bg-white rounded-lg shadow">
+        <div className="bg-card rounded-xl shadow-soft border">
           <div className="p-6 border-b border-gray-200">
             <h2 className="text-lg font-semibold text-gray-900">Daftar Customer</h2>
             <p className="text-gray-600">Total {filteredCustomers.length} customer ditemukan</p>
@@ -380,23 +380,23 @@ const CustomerManagement: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Customer
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Kontak
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Status & Order History
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Total Order
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Total Spent
                   </th>
                   
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Aksi
                   </th>
                 </tr>
@@ -463,7 +463,7 @@ const CustomerManagement: React.FC = () => {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center space-x-2">
                         <button 
-                          className="text-blue-600 hover:text-blue-900"
+                          className="text-primary hover:text-brand-dark"
                           onClick={() => handleViewDetail(customer.id)}
                         >
                           <Eye className="w-4 h-4" />
@@ -471,7 +471,7 @@ const CustomerManagement: React.FC = () => {
                         <button className="text-green-600 hover:text-green-900">
                           <MessageSquare className="w-4 h-4" />
                         </button>
-                        <button className="text-blue-600 hover:text-blue-900">
+                        <button className="text-primary hover:text-brand-dark">
                           <PhoneCall className="w-4 h-4" />
                         </button>
                         <button className="text-gray-600 hover:text-gray-900">

@@ -228,11 +228,11 @@ const StandManagement: React.FC = () => {
   ];
 
   return (
-    <div className="p-6">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="mb-6">
         <button
           onClick={() => navigate('/admin')}
-          className="flex items-center text-gray-600 hover:text-gray-800 mb-4"
+          className="mb-4 inline-flex items-center rounded-md text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Kembali ke Dashboard
@@ -266,7 +266,7 @@ const StandManagement: React.FC = () => {
       {activeTab === 'list' ? (
         <>
           {/* Toolbar */}
-          <div className="bg-white rounded-lg shadow border border-gray-200 mb-4">
+          <div className="bg-card rounded-xl shadow-soft border mb-4">
             <div className="p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div className="flex items-center gap-3 w-full md:w-auto">
                 <div className="relative flex-1 md:flex-initial">
@@ -276,7 +276,7 @@ const StandManagement: React.FC = () => {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari nama/kode/alamat..."
-                    className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
+                    className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-card shadow-sm"
                   />
                 </div>
                 <select
@@ -300,7 +300,7 @@ const StandManagement: React.FC = () => {
               </div>
               <button
                 onClick={openCreate}
-                className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+                className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
               >
                 <Plus className="w-4 h-4 mr-2" />
                 Tambah Pos
@@ -309,17 +309,17 @@ const StandManagement: React.FC = () => {
           </div>
 
           {/* Table */}
-          <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+          <div className="bg-card rounded-xl shadow-soft border overflow-hidden">
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pos</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Lokasi</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kapasitas</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Antrian</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Pos</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Lokasi</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Kapasitas</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Antrian</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Status</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
@@ -363,7 +363,7 @@ const StandManagement: React.FC = () => {
                         <div className="flex items-center space-x-2">
                           <button
                             onClick={() => openEdit(s)}
-                            className="text-blue-600 hover:text-blue-900"
+                            className="text-primary hover:text-brand-dark"
                             title="Edit"
                           >
                             <Edit3 className="w-4 h-4" />
@@ -438,7 +438,7 @@ const StandManagement: React.FC = () => {
             </div>
             <button
               onClick={openCreate}
-              className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+              className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
             >
               <Plus className="w-4 h-4 mr-2" />
               Tambah Pos
@@ -450,7 +450,7 @@ const StandManagement: React.FC = () => {
       {/* Modal Form */}
       {showForm && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow max-w-2xl w-full m-4">
+          <div className="bg-card rounded-xl shadow-soft max-w-2xl w-full m-4 border">
             <div className="px-6 py-4 border-b">
               <h3 className="text-lg font-semibold text-gray-900">
                 {isEditing ? 'Edit Pos' : 'Tambah Pos'}
@@ -573,13 +573,13 @@ const StandManagement: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+                  className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
                 >
                   {isEditing ? 'Simpan Perubahan' : 'Tambah Pos'}
                 </button>

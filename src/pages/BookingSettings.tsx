@@ -14,6 +14,9 @@ import {
   BookingRate, BookingRateInput, Destination, Hotel,
 } from '../services/bookingService';
 import { showError, showSuccess } from '../utils/toast';
+import { PageContainer, PageHeader } from '@/components/common/PageHeader';
+import { FormSkeleton, TableSkeleton } from '@/components/common/Skeletons';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type Tab = 'rates' | 'hotels' | 'destinations';
 
@@ -40,7 +43,7 @@ const LocationPicker: React.FC<{
         bias={has ? { lat: value.latitude as number, lng: value.longitude as number } : null}
         onSelect={p => onChange(p.lat, p.lng, { name: p.name, address: p.address })}
       />
-      <div className="relative isolate h-64 rounded-lg overflow-hidden border border-gray-300">
+      <div className="relative isolate h-64 overflow-hidden rounded-xl border">
         <MapContainer center={points[0] || DEFAULT_CENTER} zoom={15} className="h-full w-full" scrollWheelZoom>
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
           <InvalidateSize />
@@ -61,7 +64,7 @@ const LocationPicker: React.FC<{
           <FitBounds points={points} />
         </MapContainer>
       </div>
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-muted-foreground">
         {has
           ? `Koordinat: ${(value.latitude as number).toFixed(6)}, ${(value.longitude as number).toFixed(6)} · klik peta atau geser pin untuk mengubah`
           : 'Klik peta atau cari tempat untuk menaruh pin'}
@@ -71,12 +74,12 @@ const LocationPicker: React.FC<{
 };
 
 const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode }> = ({ title, onClose, children }) => (
-  <div className="fixed inset-0 z-[2000] bg-gray-900/50 overflow-y-auto">
+  <div className="fixed inset-0 z-[2000] overflow-y-auto bg-black/50 backdrop-blur-[2px] animate-in fade-in-0" role="dialog" aria-modal="true" aria-label={title}>
     <div className="min-h-full flex items-start justify-center p-4 md:pt-12">
-      <div className="w-full max-w-xl bg-white rounded-xl shadow-xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-          <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600" aria-label="Tutup">
+      <div className="w-full max-w-xl rounded-2xl border bg-card shadow-xl animate-in zoom-in-95 fade-in-0">
+        <div className="flex items-center justify-between border-b px-5 py-4">
+          <h3 className="text-lg font-semibold">{title}</h3>
+          <button onClick={onClose} className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" aria-label="Tutup">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -87,7 +90,7 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
 );
 
 const inputCls =
-  'w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent';
+  'h-10 w-full rounded-lg border border-input bg-card px-3 text-sm shadow-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
 
 // =====================================================================
 // Tab: Tarif booking per km
@@ -144,7 +147,7 @@ const RatesTab: React.FC = () => {
       set({ ...d, [key]: e.target.value === '' ? 0 : Number(e.target.value) });
 
     return (
-      <div className="bg-white rounded-lg shadow border border-gray-200 p-5">
+      <div className="rounded-xl border bg-card p-5 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
             {id === 'new' ? (
@@ -154,18 +157,18 @@ const RatesTab: React.FC = () => {
                 ))}
               </select>
             ) : (
-              <h3 className="text-lg font-semibold text-gray-900">{d.label}</h3>
+              <h3 className="text-lg font-bold">{d.label}</h3>
             )}
           </div>
-          <label className="inline-flex items-center gap-2 text-sm text-gray-700">
-            <input type="checkbox" checked={d.is_active} onChange={e => set({ ...d, is_active: e.target.checked })} className="rounded text-green-600" />
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={d.is_active} onChange={e => set({ ...d, is_active: e.target.checked })} className="h-4 w-4 rounded accent-[#047857]" />
             Aktif untuk booking
           </label>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <div className="col-span-2 md:col-span-3">
-            <label className="block text-xs font-medium text-gray-600 mb-1">Nama tampilan</label>
+            <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">Nama tampilan</label>
             <input value={d.label} onChange={e => set({ ...d, label: e.target.value })} className={inputCls} />
           </div>
           {([
@@ -176,39 +179,39 @@ const RatesTab: React.FC = () => {
             ['rounding', 'Pembulatan ke (Rp)'],
           ] as [keyof BookingRateInput, string][]).map(([key, label]) => (
             <div key={key}>
-              <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
+              <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">{label}</label>
               <input type="number" min={0} step={key === 'max_distance_km' ? 0.5 : 500} value={d[key] as number} onChange={num(key)} className={inputCls} />
             </div>
           ))}
         </div>
 
-        <div className="mt-4 p-3 rounded-md bg-gray-50 border border-gray-200">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-2">
+        <div className="mt-5 rounded-xl bg-muted/60 p-4">
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-primary">
             <Calculator className="w-3.5 h-3.5" /> Simulasi harga
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
             {SIM_DISTANCES.map(km => (
-              <div key={km} className="flex justify-between gap-2 px-2 py-1 bg-white rounded border border-gray-200">
-                <span className="text-gray-500">{km} km</span>
-                <span className="font-medium text-gray-900">{km > d.max_distance_km ? '—' : formatRupiah(calculateBookingPrice(d, km))}</span>
+              <div key={km} className="flex justify-between gap-2 rounded-lg border bg-card px-3 py-1.5">
+                <span className="text-muted-foreground">{km} km</span>
+                <span className="tabular font-bold">{km > d.max_distance_km ? '—' : formatRupiah(calculateBookingPrice(d, km))}</span>
               </div>
             ))}
           </div>
-          <p className="mt-2 text-xs text-gray-500">
+          <p className="mt-2 text-xs text-muted-foreground">
             Rumus: tarif dasar + jarak × harga per km, minimal tarif minimum, dibulatkan ke atas.
           </p>
         </div>
 
         <div className="mt-4 flex justify-end gap-2">
           {id === 'new' && (
-            <button onClick={() => setNewRate(null)} className="px-4 py-2 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50">
+            <button onClick={() => setNewRate(null)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted">
               Batal
             </button>
           )}
           <button
             onClick={() => save(id, d)}
             disabled={savingId === id || !d.label.trim() || d.max_distance_km <= 0}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-brand-dark disabled:opacity-50"
           >
             {savingId === id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Simpan
@@ -218,11 +221,11 @@ const RatesTab: React.FC = () => {
     );
   };
 
-  if (loading) return <div className="py-12 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-green-600" /></div>;
+  if (loading) return <div className="space-y-4" role="status" aria-label="Memuat tarif"><Skeleton className="h-4 w-3/4" /><FormSkeleton fields={6} /></div>;
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-muted-foreground">
         Tarif ini hanya untuk <span className="font-medium">booking</span> (pesan dari lokasi penumpang). Order langsung lewat QR becak tetap memakai paket di menu Pengaturan Tarif.
       </p>
       {rates.map(r =>
@@ -240,7 +243,7 @@ const RatesTab: React.FC = () => {
               min_fare: 10000, max_distance_km: 10, rounding: 1000, is_active: true,
             })
           }
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md border border-dashed border-gray-400 text-gray-700 hover:bg-white"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border px-4 py-4 text-sm font-semibold text-muted-foreground transition-colors hover:border-green-300 hover:bg-secondary/50 hover:text-primary"
         >
           <Plus className="w-4 h-4" /> Tambah tarif kendaraan lain
         </button>
@@ -377,67 +380,67 @@ const HotelsTab: React.FC = () => {
     link.click();
   };
 
-  if (loading) return <div className="py-12 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-green-600" /></div>;
+  if (loading) return <div className="space-y-4" role="status" aria-label="Memuat data"><div className="flex items-center justify-between gap-3"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-10 w-36 rounded-lg" /></div><TableSkeleton rows={4} columns={5} /></div>;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted-foreground">
           Tamu yang scan QR hotel langsung dijemput dari hotel, dan order tercatat berasal dari hotel tersebut.
         </p>
         <button
           onClick={() => setEditing({ id: null, form: { ...emptyHotel } })}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-green-600 text-white hover:bg-green-700"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-brand-dark disabled:opacity-50"
         >
           <Plus className="w-4 h-4" /> Tambah Hotel
         </button>
       </div>
 
-      <div className="bg-white rounded-lg shadow overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+      <div className="overflow-x-auto rounded-xl border bg-card shadow-soft">
+        <table className="min-w-full text-sm">
+          <thead className="border-b bg-muted/60">
             <tr>
               {['Hotel', 'Link QR', 'Order', 'Status', 'Aksi'].map(h => (
-                <th key={h} className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{h}</th>
+                <th key={h} className="h-10 whitespace-nowrap px-5 text-left text-xs font-semibold text-muted-foreground">{h}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
+          <tbody className="divide-y">
             {hotels.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-5 py-10 text-center text-sm text-gray-500">Belum ada hotel mitra.</td>
+                <td colSpan={5} className="px-5 py-10 text-center text-sm text-muted-foreground">Belum ada hotel mitra.</td>
               </tr>
             )}
             {hotels.map(h => (
-              <tr key={h.id} className="hover:bg-gray-50">
+              <tr key={h.id} className="transition-colors hover:bg-muted/40">
                 <td className="px-5 py-3">
-                  <p className="text-sm font-medium text-gray-900">{h.name}</p>
-                  <p className="text-xs text-gray-500">{h.address || '-'}</p>
+                  <p className="font-semibold">{h.name}</p>
+                  <p className="text-xs text-muted-foreground">{h.address || '-'}</p>
                 </td>
                 <td className="px-5 py-3">
-                  <button onClick={() => copyLink(h.slug)} className="inline-flex items-center gap-1 text-xs text-blue-700 hover:underline" title={hotelBookingUrl(h.slug)}>
+                  <button onClick={() => copyLink(h.slug)} className="inline-flex items-center gap-1 font-mono text-xs font-medium text-primary hover:underline" title={hotelBookingUrl(h.slug)}>
                     <Copy className="w-3.5 h-3.5" /> /booking?hotel={h.slug}
                   </button>
                 </td>
-                <td className="px-5 py-3 text-sm text-gray-900">{h.total_orders ?? 0}</td>
+                <td className="tabular px-5 py-3 font-semibold">{h.total_orders ?? 0}</td>
                 <td className="px-5 py-3">
-                  <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${h.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
+                  <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${h.is_active ? 'border border-green-200 bg-green-50 text-green-800' : 'bg-muted text-muted-foreground'}`}>
                     {h.is_active ? 'Aktif' : 'Nonaktif'}
                   </span>
                 </td>
                 <td className="px-5 py-3">
-                  <div className="flex gap-3">
-                    <button onClick={() => setQrHotel(h)} className="text-purple-600 hover:text-purple-900" title="QR hotel">
+                  <div className="flex gap-1">
+                    <button onClick={() => setQrHotel(h)} className="rounded-md p-1.5 text-violet-700 transition-colors hover:bg-muted" title="QR hotel">
                       <QrCode className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => setEditing({ id: h.id, form: { name: h.name, slug: h.slug, address: h.address, phone: h.phone, latitude: h.latitude, longitude: h.longitude, is_active: h.is_active } })}
-                      className="text-blue-600 hover:text-blue-900"
+                      className="rounded-md p-1.5 text-primary transition-colors hover:bg-muted"
                       title="Edit"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
-                    <button onClick={() => setDeleting(h)} className="text-red-600 hover:text-red-900" title="Hapus">
+                    <button onClick={() => setDeleting(h)} className="rounded-md p-1.5 text-red-600 transition-colors hover:bg-red-50" title="Hapus">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -452,11 +455,11 @@ const HotelsTab: React.FC = () => {
         <Modal title={editing.id ? 'Edit Hotel' : 'Tambah Hotel'} onClose={() => setEditing(null)}>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Nama hotel</label>
+              <label className="mb-1.5 block text-sm font-medium">Nama hotel</label>
               <input value={editing.form.name} onChange={e => setEditing({ ...editing, form: { ...editing.form, name: e.target.value } })} className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Lokasi titik jemput</label>
+              <label className="mb-1.5 block text-sm font-medium">Lokasi titik jemput</label>
               <LocationPicker
                 value={editing.form}
                 onChange={(lat, lng, place) =>
@@ -477,26 +480,26 @@ const HotelsTab: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Alamat</label>
+                <label className="mb-1.5 block text-sm font-medium">Alamat</label>
                 <input value={editing.form.address} onChange={e => setEditing({ ...editing, form: { ...editing.form, address: e.target.value } })} className={inputCls} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Telepon <span className="text-gray-400">(opsional)</span></label>
+                <label className="mb-1.5 block text-sm font-medium">Telepon <span className="font-normal text-muted-foreground">(opsional)</span></label>
                 <input value={editing.form.phone} onChange={e => setEditing({ ...editing, form: { ...editing.form, phone: e.target.value } })} className={inputCls} />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Slug link <span className="text-gray-400">(opsional, otomatis dari nama)</span></label>
+              <label className="mb-1.5 block text-sm font-medium">Slug link <span className="font-normal text-muted-foreground">(opsional, otomatis dari nama)</span></label>
               <input value={editing.form.slug} onChange={e => setEditing({ ...editing, form: { ...editing.form, slug: e.target.value } })} placeholder="mis. grand-inna-malioboro" className={inputCls} />
               {editing.id && <p className="mt-1 text-xs text-amber-700">Mengubah slug membuat QR yang sudah dicetak tidak berlaku lagi.</p>}
             </div>
-            <label className="inline-flex items-center gap-2 text-sm text-gray-700">
-              <input type="checkbox" checked={editing.form.is_active} onChange={e => setEditing({ ...editing, form: { ...editing.form, is_active: e.target.checked } })} className="rounded text-green-600" />
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <input type="checkbox" checked={editing.form.is_active} onChange={e => setEditing({ ...editing, form: { ...editing.form, is_active: e.target.checked } })} className="h-4 w-4 rounded accent-[#047857]" />
               Aktif
             </label>
             <div className="flex justify-end gap-2 pt-2">
-              <button onClick={() => setEditing(null)} className="px-4 py-2 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50">Batal</button>
-              <button onClick={submit} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-green-600 text-white hover:bg-green-700 disabled:opacity-50">
+              <button onClick={() => setEditing(null)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted">Batal</button>
+              <button onClick={submit} disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-brand-dark disabled:opacity-50">
                 {saving && <Loader2 className="w-4 h-4 animate-spin" />} Simpan
               </button>
             </div>
@@ -507,15 +510,15 @@ const HotelsTab: React.FC = () => {
       {qrHotel && (
         <Modal title={`QR Booking · ${qrHotel.name}`} onClose={() => setQrHotel(null)}>
           <div className="text-center">
-            <div className="inline-block p-3 border-2 border-gray-200 rounded-lg">
+            <div className="inline-block rounded-xl border-2 border-dashed bg-white p-3">
               <QRCodeCanvas ref={qrRef} value={hotelBookingUrl(qrHotel.slug)} size={240} level="H" includeMargin />
             </div>
-            <p className="mt-3 text-xs text-gray-500 break-all">{hotelBookingUrl(qrHotel.slug)}</p>
+            <p className="mt-3 break-all font-mono text-xs text-muted-foreground">{hotelBookingUrl(qrHotel.slug)}</p>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button onClick={() => copyLink(qrHotel.slug)} className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50">
+              <button onClick={() => copyLink(qrHotel.slug)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted">
                 <Copy className="w-4 h-4" /> Salin link
               </button>
-              <button onClick={downloadQRCard} className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm rounded-md bg-green-600 text-white hover:bg-green-700">
+              <button onClick={downloadQRCard} className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-brand-dark disabled:opacity-50">
                 <QrCode className="w-4 h-4" /> Download kartu QR
               </button>
             </div>
@@ -525,12 +528,12 @@ const HotelsTab: React.FC = () => {
 
       {deleting && (
         <Modal title="Hapus Hotel" onClose={() => setDeleting(null)}>
-          <p className="text-sm text-gray-700">
+          <p className="text-sm">
             Hapus <span className="font-semibold">{deleting.name}</span>? QR hotel ini tidak akan berlaku lagi. Riwayat order tetap tersimpan.
           </p>
           <div className="flex justify-end gap-2 mt-5">
-            <button onClick={() => setDeleting(null)} className="px-4 py-2 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50">Batal</button>
-            <button onClick={confirmDelete} className="px-4 py-2 text-sm rounded-md bg-red-600 text-white hover:bg-red-700">Hapus</button>
+            <button onClick={() => setDeleting(null)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted">Batal</button>
+            <button onClick={confirmDelete} className="inline-flex items-center justify-center rounded-lg bg-destructive px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-destructive/90">Hapus</button>
           </div>
         </Modal>
       )}
@@ -614,68 +617,68 @@ const DestinationsTab: React.FC = () => {
     }
   };
 
-  if (loading) return <div className="py-12 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-green-600" /></div>;
+  if (loading) return <div className="space-y-4" role="status" aria-label="Memuat data"><div className="flex items-center justify-between gap-3"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-10 w-36 rounded-lg" /></div><TableSkeleton rows={4} columns={5} /></div>;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-600">Destinasi ini muncul paling atas saat penumpang mencari tujuan. Urutan kecil tampil lebih dulu.</p>
+        <p className="text-sm text-muted-foreground">Destinasi ini muncul paling atas saat penumpang mencari tujuan. Urutan kecil tampil lebih dulu.</p>
         <button
           onClick={() => setEditing({ id: null, form: { ...emptyDest, sort_order: items.length + 1 } })}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-green-600 text-white hover:bg-green-700"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-brand-dark disabled:opacity-50"
         >
           <Plus className="w-4 h-4" /> Tambah Destinasi
         </button>
       </div>
 
-      <div className="bg-white rounded-lg shadow overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+      <div className="overflow-x-auto rounded-xl border bg-card shadow-soft">
+        <table className="min-w-full text-sm">
+          <thead className="border-b bg-muted/60">
             <tr>
               {['#', 'Destinasi', 'Kategori', 'Koordinat', 'Status', 'Aksi'].map(h => (
-                <th key={h} className="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{h}</th>
+                <th key={h} className="h-10 whitespace-nowrap px-5 text-left text-xs font-semibold text-muted-foreground">{h}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
+          <tbody className="divide-y">
             {items.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-5 py-10 text-center text-sm text-gray-500">Belum ada destinasi.</td>
+                <td colSpan={6} className="px-5 py-10 text-center text-sm text-muted-foreground">Belum ada destinasi.</td>
               </tr>
             )}
             {items.map(d => (
-              <tr key={d.id} className="hover:bg-gray-50">
-                <td className="px-5 py-3 text-sm text-gray-500">{d.sort_order}</td>
+              <tr key={d.id} className="transition-colors hover:bg-muted/40">
+                <td className="tabular px-5 py-3 text-muted-foreground">{d.sort_order}</td>
                 <td className="px-5 py-3">
-                  <p className="text-sm font-medium text-gray-900">{d.name}</p>
-                  <p className="text-xs text-gray-500">{d.address || '-'}</p>
+                  <p className="font-semibold">{d.name}</p>
+                  <p className="text-xs text-muted-foreground">{d.address || '-'}</p>
                 </td>
-                <td className="px-5 py-3 text-sm text-gray-700 capitalize">{d.category || '-'}</td>
+                <td className="px-5 py-3 capitalize text-muted-foreground">{d.category || '-'}</td>
                 <td className="px-5 py-3">
                   <a
                     href={`https://www.openstreetmap.org/?mlat=${d.latitude}&mlon=${d.longitude}#map=18/${d.latitude}/${d.longitude}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-blue-700 hover:underline"
+                    className="inline-flex items-center gap-1 font-mono text-xs font-medium text-primary hover:underline"
                   >
                     <MapPin className="w-3.5 h-3.5" /> {d.latitude.toFixed(5)}, {d.longitude.toFixed(5)}
                   </a>
                 </td>
                 <td className="px-5 py-3">
-                  <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${d.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
+                  <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${d.is_active ? 'border border-green-200 bg-green-50 text-green-800' : 'bg-muted text-muted-foreground'}`}>
                     {d.is_active ? 'Aktif' : 'Nonaktif'}
                   </span>
                 </td>
                 <td className="px-5 py-3">
-                  <div className="flex gap-3">
+                  <div className="flex gap-1">
                     <button
                       onClick={() => setEditing({ id: d.id, form: { name: d.name, category: d.category || 'lainnya', address: d.address, latitude: d.latitude, longitude: d.longitude, sort_order: d.sort_order, is_active: d.is_active } })}
-                      className="text-blue-600 hover:text-blue-900"
+                      className="rounded-md p-1.5 text-primary transition-colors hover:bg-muted"
                       title="Edit"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
-                    <button onClick={() => setDeleting(d)} className="text-red-600 hover:text-red-900" title="Hapus">
+                    <button onClick={() => setDeleting(d)} className="rounded-md p-1.5 text-red-600 transition-colors hover:bg-red-50" title="Hapus">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -690,11 +693,11 @@ const DestinationsTab: React.FC = () => {
         <Modal title={editing.id ? 'Edit Destinasi' : 'Tambah Destinasi'} onClose={() => setEditing(null)}>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Nama destinasi</label>
+              <label className="mb-1.5 block text-sm font-medium">Nama destinasi</label>
               <input value={editing.form.name} onChange={e => setEditing({ ...editing, form: { ...editing.form, name: e.target.value } })} className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Lokasi</label>
+              <label className="mb-1.5 block text-sm font-medium">Lokasi</label>
               <LocationPicker
                 value={editing.form}
                 onChange={(lat, lng, place) =>
@@ -714,12 +717,12 @@ const DestinationsTab: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Alamat</label>
+              <label className="mb-1.5 block text-sm font-medium">Alamat</label>
               <input value={editing.form.address} onChange={e => setEditing({ ...editing, form: { ...editing.form, address: e.target.value } })} className={inputCls} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
+                <label className="mb-1.5 block text-sm font-medium">Kategori</label>
                 <select value={editing.form.category} onChange={e => setEditing({ ...editing, form: { ...editing.form, category: e.target.value } })} className={inputCls}>
                   {CATEGORIES.map(c => (
                     <option key={c} value={c} className="capitalize">{c}</option>
@@ -727,17 +730,17 @@ const DestinationsTab: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Urutan</label>
+                <label className="mb-1.5 block text-sm font-medium">Urutan</label>
                 <input type="number" min={0} value={editing.form.sort_order} onChange={e => setEditing({ ...editing, form: { ...editing.form, sort_order: Number(e.target.value) || 0 } })} className={inputCls} />
               </div>
             </div>
-            <label className="inline-flex items-center gap-2 text-sm text-gray-700">
-              <input type="checkbox" checked={editing.form.is_active} onChange={e => setEditing({ ...editing, form: { ...editing.form, is_active: e.target.checked } })} className="rounded text-green-600" />
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <input type="checkbox" checked={editing.form.is_active} onChange={e => setEditing({ ...editing, form: { ...editing.form, is_active: e.target.checked } })} className="h-4 w-4 rounded accent-[#047857]" />
               Aktif
             </label>
             <div className="flex justify-end gap-2 pt-2">
-              <button onClick={() => setEditing(null)} className="px-4 py-2 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50">Batal</button>
-              <button onClick={submit} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-green-600 text-white hover:bg-green-700 disabled:opacity-50">
+              <button onClick={() => setEditing(null)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted">Batal</button>
+              <button onClick={submit} disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-brand-dark disabled:opacity-50">
                 {saving && <Loader2 className="w-4 h-4 animate-spin" />} Simpan
               </button>
             </div>
@@ -747,10 +750,10 @@ const DestinationsTab: React.FC = () => {
 
       {deleting && (
         <Modal title="Hapus Destinasi" onClose={() => setDeleting(null)}>
-          <p className="text-sm text-gray-700">Hapus <span className="font-semibold">{deleting.name}</span> dari daftar destinasi populer?</p>
+          <p className="text-sm">Hapus <span className="font-semibold">{deleting.name}</span> dari daftar destinasi populer?</p>
           <div className="flex justify-end gap-2 mt-5">
-            <button onClick={() => setDeleting(null)} className="px-4 py-2 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50">Batal</button>
-            <button onClick={confirmDelete} className="px-4 py-2 text-sm rounded-md bg-red-600 text-white hover:bg-red-700">Hapus</button>
+            <button onClick={() => setDeleting(null)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted">Batal</button>
+            <button onClick={confirmDelete} className="inline-flex items-center justify-center rounded-lg bg-destructive px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-destructive/90">Hapus</button>
           </div>
         </Modal>
       )}
@@ -787,19 +790,21 @@ const BookingSettings: React.FC = () => {
   };
 
   return (
-    <div className="p-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Pengaturan Booking</h1>
-        <p className="text-gray-600 mt-2">Tarif per km, hotel mitra, dan destinasi populer untuk layanan booking.</p>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Pengaturan Booking"
+        description="Tarif per km, hotel mitra, dan destinasi populer untuk layanan booking."
+      />
 
-      <div className="flex gap-1 mb-6 border-b border-gray-200 overflow-x-auto">
+      <div className="scrollbar-none mb-6 flex gap-1 overflow-x-auto rounded-xl bg-muted/70 p-1 sm:inline-flex" role="tablist">
         {TABS.map(t => (
           <button
             key={t.key}
+            role="tab"
+            aria-selected={tab === t.key}
             onClick={() => changeTab(t.key)}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px whitespace-nowrap ${
-              tab === t.key ? 'border-green-600 text-green-700' : 'border-transparent text-gray-500 hover:text-gray-700'
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              tab === t.key ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             {t.icon} {t.label}
@@ -810,7 +815,7 @@ const BookingSettings: React.FC = () => {
       {tab === 'rates' && <RatesTab />}
       {tab === 'hotels' && <HotelsTab />}
       {tab === 'destinations' && <DestinationsTab />}
-    </div>
+    </PageContainer>
   );
 };
 

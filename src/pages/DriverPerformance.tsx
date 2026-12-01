@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { adminAPI } from '../services/api';
+import { DashboardPageSkeleton } from '@/components/common/Skeletons';
 import {
   ArrowLeft,
   Search,
@@ -177,11 +178,8 @@ const DriverPerformance: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Memuat data driver performance...</p>
-        </div>
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8" role="status" aria-label="Memuat data driver performance...">
+        <DashboardPageSkeleton />
       </div>
     );
   }
@@ -212,7 +210,7 @@ const DriverPerformance: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       {/* Success Message */}
       {showSuccessMessage && (
         <div className="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50">
@@ -231,7 +229,7 @@ const DriverPerformance: React.FC = () => {
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Driver Performance</h1>
+              <h1 className="text-2xl font-bold text-gray-900 sm:text-[1.75rem]">Driver Performance</h1>
               <p className="text-gray-600">
                 Monitor performa driver pada tanggal{' '}
                 <span className="font-semibold text-green-600">
@@ -255,7 +253,7 @@ const DriverPerformance: React.FC = () => {
 
         {/* Statistics */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="bg-card rounded-xl shadow-soft p-6 border">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Driver</p>
@@ -266,7 +264,7 @@ const DriverPerformance: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="bg-card rounded-xl shadow-soft p-6 border">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Trip</p>
@@ -277,7 +275,7 @@ const DriverPerformance: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="bg-card rounded-xl shadow-soft p-6 border">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Pendapatan</p>
@@ -288,7 +286,7 @@ const DriverPerformance: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="bg-card rounded-xl shadow-soft p-6 border">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Jam Kerja</p>
@@ -301,7 +299,7 @@ const DriverPerformance: React.FC = () => {
         </div>
 
                  {/* Filters */}
-         <div className="bg-white rounded-lg shadow mb-6">
+         <div className="bg-card rounded-xl shadow-soft mb-6 border">
            <div className="p-6 border-b border-gray-200">
              <h2 className="text-lg font-semibold text-gray-900 mb-4">Filter & Pencarian</h2>
              <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
@@ -312,14 +310,14 @@ const DriverPerformance: React.FC = () => {
                    placeholder="Cari driver..."
                    value={searchTerm}
                    onChange={(e) => setSearchTerm(e.target.value)}
-                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                  />
                </div>
 
                <select
                  value={statusFilter}
                  onChange={(e) => setStatusFilter(e.target.value)}
-                 className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                 className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                >
                  <option value="all">Semua Status</option>
                  <option value="active">Aktif</option>
@@ -330,7 +328,7 @@ const DriverPerformance: React.FC = () => {
                <select
                  value={vehicleFilter}
                  onChange={(e) => setVehicleFilter(e.target.value)}
-                 className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                 className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                >
                  <option value="all">Semua Kendaraan</option>
                  <option value="Becak Listrik">Becak Listrik</option>
@@ -343,7 +341,7 @@ const DriverPerformance: React.FC = () => {
                    type="date"
                    value={selectedDate}
                    onChange={(e) => setSelectedDate(e.target.value)}
-                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-card shadow-sm"
                  />
                </div>
 
@@ -363,7 +361,7 @@ const DriverPerformance: React.FC = () => {
          </div>
 
         {/* Driver List */}
-        <div className="bg-white rounded-lg shadow">
+        <div className="bg-card rounded-xl shadow-soft border">
                      <div className="p-6 border-b border-gray-200">
              <h2 className="text-lg font-semibold text-gray-900">Daftar Driver Performance</h2>
              <p className="text-gray-600">
@@ -380,25 +378,25 @@ const DriverPerformance: React.FC = () => {
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Driver
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Kendaraan
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Status & Lokasi
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Trip Hari Ini
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Pendapatan Hari Ini
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Jam Kerja
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500">
                     Aksi
                   </th>
                 </tr>
@@ -484,7 +482,7 @@ const DriverPerformance: React.FC = () => {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
                         <button
-                          className="text-blue-600 hover:text-blue-900"
+                          className="text-primary hover:text-brand-dark"
                           onClick={() => navigate(`/admin/driver-detail/${driver.id}`)}
                         >
                           <Eye className="w-4 h-4" />

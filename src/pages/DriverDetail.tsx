@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { DashboardPageSkeleton } from '@/components/common/Skeletons';
 import { 
   ArrowLeft, 
   MapPin, 
@@ -203,11 +204,8 @@ const DriverDetail: React.FC = () => {
 
   if (!driver) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Memuat data driver...</p>
-        </div>
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8" role="status" aria-label="Memuat data driver...">
+        <DashboardPageSkeleton />
       </div>
     );
   }
@@ -219,7 +217,7 @@ const DriverDetail: React.FC = () => {
   const averageRating = completedTrips.reduce((sum, trip) => sum + (trip.rating || 0), 0) / completedTrips.length;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
@@ -232,14 +230,14 @@ const DriverDetail: React.FC = () => {
               <span>Kembali</span>
             </button>
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Detail Driver</h1>
+              <h1 className="text-2xl font-bold text-gray-900 sm:text-[1.75rem]">Detail Driver</h1>
               <p className="text-gray-600">Informasi lengkap driver dan riwayat perjalanan</p>
             </div>
           </div>
         </div>
 
         {/* Driver Info Card */}
-        <div className="bg-white rounded-lg shadow mb-8">
+        <div className="bg-card rounded-xl shadow-soft mb-8 border">
           <div className="p-6 border-b border-gray-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-4">
@@ -315,7 +313,7 @@ const DriverDetail: React.FC = () => {
         </div>
 
         {/* Tabs */}
-        <div className="bg-white rounded-lg shadow mb-8">
+        <div className="bg-card rounded-xl shadow-soft mb-8 border">
           <div className="border-b border-gray-200">
             <nav className="flex space-x-8 px-6">
               <button

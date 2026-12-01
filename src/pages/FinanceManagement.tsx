@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, DollarSign, TrendingUp, TrendingDown, Users, Car, Calendar, BarChart3, PieChart, Download, Filter, Eye, Edit3, Trash2, Plus, Wallet, CreditCard, Banknote, Receipt, Clock, AlertCircle, CheckCircle, XCircle, ArrowUpRight, ArrowDownRight, Target, Award, Zap, Settings, AlertTriangle, X, RefreshCcw } from 'lucide-react';
 import WithdrawalManagement from './WithdrawalManagement';
 import { adminAPI } from '../services/api';
+import { DashboardPageSkeleton } from '@/components/common/Skeletons';
 
 interface DriverFinancialData {
   id: string;
@@ -274,11 +275,8 @@ const FinanceManagement: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="p-6">
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
-          <span className="ml-3 text-lg text-gray-600">Memuat data keuangan driver...</span>
-        </div>
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8" role="status" aria-label="Memuat data keuangan driver...">
+        <DashboardPageSkeleton />
       </div>
     );
   }
@@ -293,7 +291,7 @@ const FinanceManagement: React.FC = () => {
           </div>
           <button 
             onClick={fetchDriverFinancialData}
-            className="mt-3 bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700"
+            className="mt-3 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700"
           >
             Coba Lagi
           </button>
@@ -314,7 +312,7 @@ const FinanceManagement: React.FC = () => {
   }
 
   return (
-    <div className="p-6">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="mb-6">
         
         <div className="flex justify-between items-center">
@@ -325,7 +323,7 @@ const FinanceManagement: React.FC = () => {
           <button
             onClick={fetchDriverFinancialData}
             disabled={loading}
-            className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:bg-green-400 flex items-center"
+            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-green-400 flex items-center"
           >
             {loading ? (
               <>
@@ -430,7 +428,7 @@ const FinanceManagement: React.FC = () => {
           </div>
 
           {/* Driver Info Card */}
-          <div className="bg-white p-6 rounded-lg shadow border border-gray-200 mb-6">
+          <div className="bg-card p-6 rounded-xl shadow-soft border mb-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-4">
                 <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
@@ -465,7 +463,7 @@ const FinanceManagement: React.FC = () => {
 
           {/* Key Financial Metrics */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+            <div className="bg-card p-6 rounded-xl shadow-soft border">
               <div className="flex items-center">
                 <div className="p-2 bg-green-100 rounded-lg">
                   <Wallet className="w-6 h-6 text-green-600" />
@@ -481,7 +479,7 @@ const FinanceManagement: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+            <div className="bg-card p-6 rounded-xl shadow-soft border">
               <div className="flex items-center">
                 <div className="p-2 bg-blue-100 rounded-lg">
                   <DollarSign className="w-6 h-6 text-blue-600" />
@@ -501,7 +499,7 @@ const FinanceManagement: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+            <div className="bg-card p-6 rounded-xl shadow-soft border">
               <div className="flex items-center">
                 <div className="p-2 bg-amber-100 rounded-lg">
                   <CreditCard className="w-6 h-6 text-amber-600" />
@@ -517,7 +515,7 @@ const FinanceManagement: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+            <div className="bg-card p-6 rounded-xl shadow-soft border">
               <div className="flex items-center">
                 <div className="p-2 bg-purple-100 rounded-lg">
                   <Target className="w-6 h-6 text-purple-600" />
@@ -537,7 +535,7 @@ const FinanceManagement: React.FC = () => {
           {/* Charts and Analytics */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
             {/* Monthly Earnings Chart */}
-            <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+            <div className="bg-card p-6 rounded-xl shadow-soft border">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-900">Pendapatan Bulanan</h3>
                 <BarChart3 className="w-5 h-5 text-gray-400" />
@@ -559,7 +557,7 @@ const FinanceManagement: React.FC = () => {
             </div>
 
             {/* Withdrawal Status */}
-            <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+            <div className="bg-card p-6 rounded-xl shadow-soft border">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-900">Status Penarikan Terakhir</h3>
                 <Receipt className="w-5 h-5 text-gray-400" />
@@ -610,7 +608,7 @@ const FinanceManagement: React.FC = () => {
           </div>
 
           {/* Recent Transactions */}
-          <div className="bg-white p-6 rounded-lg shadow border border-gray-200 mb-8">
+          <div className="bg-card p-6 rounded-xl shadow-soft border mb-8">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-gray-900">Transaksi Terbaru</h3>
               <button className="text-sm text-green-600 hover:text-green-700 font-medium">

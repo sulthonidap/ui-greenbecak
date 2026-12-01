@@ -77,11 +77,11 @@ const Analytics: React.FC = () => {
   };
 
   return (
-    <div className="p-6">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="mb-6">
         <button
           onClick={() => navigate('/admin')}
-          className="flex items-center text-gray-600 hover:text-gray-800 mb-4"
+          className="mb-4 inline-flex items-center rounded-md text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Kembali ke Dashboard
@@ -109,7 +109,7 @@ const Analytics: React.FC = () => {
 
       {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+        <div className="bg-card p-6 rounded-xl shadow-soft border">
           <div className="flex items-center">
             <div className="p-2 bg-green-100 rounded-lg">
               <DollarSign className="w-6 h-6 text-green-600" />
@@ -125,7 +125,7 @@ const Analytics: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+        <div className="bg-card p-6 rounded-xl shadow-soft border">
           <div className="flex items-center">
             <div className="p-2 bg-blue-100 rounded-lg">
               <Car className="w-6 h-6 text-blue-600" />
@@ -141,7 +141,7 @@ const Analytics: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+        <div className="bg-card p-6 rounded-xl shadow-soft border">
           <div className="flex items-center">
             <div className="p-2 bg-purple-100 rounded-lg">
               <Users className="w-6 h-6 text-purple-600" />
@@ -157,7 +157,7 @@ const Analytics: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+        <div className="bg-card p-6 rounded-xl shadow-soft border">
           <div className="flex items-center">
             <div className="p-2 bg-amber-100 rounded-lg">
               <Target className="w-6 h-6 text-amber-600" />
@@ -177,7 +177,7 @@ const Analytics: React.FC = () => {
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         {/* Revenue Chart */}
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+        <div className="bg-card p-6 rounded-xl shadow-soft border">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-gray-900">Pendapatan Bulanan</h3>
             <BarChart3 className="w-5 h-5 text-gray-400" />
@@ -201,7 +201,7 @@ const Analytics: React.FC = () => {
         </div>
 
         {/* Order Status Chart */}
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+        <div className="bg-card p-6 rounded-xl shadow-soft border">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-gray-900">Status Order</h3>
             <PieChart className="w-5 h-5 text-gray-400" />
@@ -223,7 +223,7 @@ const Analytics: React.FC = () => {
       {/* Top Performers */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         {/* Top Drivers */}
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+        <div className="bg-card p-6 rounded-xl shadow-soft border">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-gray-900">Top 5 Driver</h3>
             <Award className="w-5 h-5 text-gray-400" />
@@ -249,7 +249,7 @@ const Analytics: React.FC = () => {
         </div>
 
         {/* Vehicle Performance */}
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+        <div className="bg-card p-6 rounded-xl shadow-soft border">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-gray-900">Performa Kendaraan</h3>
             <Car className="w-5 h-5 text-gray-400" />
@@ -276,7 +276,7 @@ const Analytics: React.FC = () => {
       </div>
 
       {/* Quick Actions */}
-      <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+      <div className="bg-card p-6 rounded-xl shadow-soft border">
         <h3 className="text-lg font-semibold text-gray-900 mb-4">Aksi Cepat</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <button
