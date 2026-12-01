@@ -1,6 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, DollarSign, Users, Car, Calendar, BarChart3, Download, Filter, Eye, CheckCircle, XCircle, Clock, AlertCircle, CreditCard, Banknote, Receipt, Search, MoreHorizontal, Check, X, AlertTriangle, TrendingUp, TrendingDown, RefreshCcw } from 'lucide-react';
+import { ArrowLeft, Users, Download, Eye, CheckCircle, XCircle, Clock, Receipt, Search, Check, X, RefreshCcw } from 'lucide-react';
+import { PageContainer, PageHeader } from '@/components/common/PageHeader';
+import { StatCard } from '@/components/common/StatCard';
+import { EmptyState, ErrorState, InlineAlert } from '@/components/common/States';
+import { StatGridSkeleton, TableSkeleton } from '@/components/common/Skeletons';
+import { TablePagination } from '@/components/common/TablePagination';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Input, Label, Select, Textarea } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 import { adminAPI } from '../services/api';
 import { showSuccess, showError } from '../utils/toast';
 
@@ -116,6 +128,13 @@ const mockWithdrawalRequests: WithdrawalRequest[] = [
   }
 ];
 
+const DetailRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="flex justify-between gap-4 py-2 text-sm">
+    <dt className="text-muted-foreground">{label}</dt>
+    <dd className="text-right font-semibold">{children}</dd>
+  </div>
+);
+
 const WithdrawalManagement: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const navigate = useNavigate();
   const [requests, setRequests] = useState<WithdrawalRequest[]>([]);
@@ -220,36 +239,6 @@ const WithdrawalManagement: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       hour: '2-digit',
       minute: '2-digit'
     }).format(date);
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return <CheckCircle className="w-4 h-4 text-green-500" />;
-      case 'pending':
-        return <Clock className="w-4 h-4 text-amber-500" />;
-      case 'rejected':
-        return <XCircle className="w-4 h-4 text-red-500" />;
-      case 'completed':
-        return <CheckCircle className="w-4 h-4 text-blue-500" />;
-      default:
-        return <AlertCircle className="w-4 h-4 text-gray-500" />;
-    }
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return 'bg-green-100 text-green-800';
-      case 'pending':
-        return 'bg-amber-100 text-amber-800';
-      case 'rejected':
-        return 'bg-red-100 text-red-800';
-      case 'completed':
-        return 'bg-blue-100 text-blue-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
   };
 
   const filteredRequests = requests.filter(request => {
@@ -404,639 +393,366 @@ const WithdrawalManagement: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     }
   };
 
-  return (
-    <div className={embedded ? '' : 'p-6'}>
+  const statusLabel = (status: string) =>
+    status === 'approved' ? 'Disetujui' :
+      status === 'pending' ? 'Pending' :
+        status === 'completed' ? 'Selesai' : 'Ditolak';
+
+  const statusVariant = (status: string) =>
+    status === 'approved' ? 'info' :
+      status === 'pending' ? 'warning' :
+        status === 'completed' ? 'success' : 'danger';
+
+
+  const content = (
+    <>
       {!embedded && (
         <div className="mb-6">
-          <button
-            onClick={() => navigate('/admin/finance')}
-            className="flex items-center text-gray-600 hover:text-gray-800 mb-4"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
+          <Button variant="ghost" size="sm" className="-ml-2 mb-3 text-muted-foreground" onClick={() => navigate('/admin/finance')}>
+            <ArrowLeft />
             Kembali ke Financial Management
-          </button>
-          <h1 className="text-2xl font-bold text-gray-900">Manajemen Penarikan</h1>
-          <p className="text-gray-600 mt-2">Kelola permintaan penarikan saldo driver</p>
-        </div>
-      )}
-
-      {/* Loading State */}
-      {loading && (
-        <div className="mb-6">
-          <div className="flex items-center justify-center h-64">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-              <p className="mt-4 text-gray-600">Memuat data withdrawal...</p>
-            </div>
-          </div>
+          </Button>
+          <PageHeader
+            className="mb-0"
+            title="Penarikan Dana"
+            description="Kelola permintaan penarikan saldo driver"
+            actions={
+              <>
+                <Button variant="outline" onClick={fetchWithdrawals} disabled={loading}>
+                  <RefreshCcw className={cn(loading && 'animate-spin')} />
+                  {loading ? 'Memuat…' : 'Refresh'}
+                </Button>
+                <Button onClick={() => window.print()}>
+                  <Download />
+                  Export Laporan
+                </Button>
+              </>
+            }
+          />
         </div>
       )}
 
       {/* Error State */}
       {error && !loading && (
-        <div className="mb-6">
-          <div className="bg-red-50 border border-red-200 rounded-md p-4">
-            <div className="flex">
-              <div className="flex-shrink-0">
-                <AlertCircle className="w-5 h-5 text-red-400" />
-              </div>
-              <div className="ml-3">
-                <p className="text-sm font-medium text-red-800">
-                  Error: {error}
-                </p>
-                <button
-                  onClick={fetchWithdrawals}
-                  className="mt-2 text-sm text-red-600 hover:text-red-800 underline"
-                >
-                  Coba lagi
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ErrorState className="mb-6" title="Data withdrawal gagal dimuat" message={`Error: ${error}`} onRetry={fetchWithdrawals} />
       )}
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-blue-100 rounded-lg">
-              <Receipt className="w-6 h-6 text-blue-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Total Permintaan</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
-            </div>
-          </div>
+      {loading ? (
+        <StatGridSkeleton count={5} className="mb-6 xl:grid-cols-5" />
+      ) : (
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+          <StatCard label="Total Permintaan" value={stats.total} icon={<Receipt />} />
+          <StatCard
+            tone="primary"
+            label="Pending"
+            value={stats.pending}
+            icon={<Clock />}
+            hint={`${formatCurrency(stats.pendingAmount)} total`}
+          />
+          <StatCard label="Disetujui" value={stats.approved} icon={<CheckCircle />} />
+          <StatCard label="Ditolak" value={stats.rejected} icon={<XCircle />} />
+          <StatCard label="Selesai" value={stats.completed} icon={<CheckCircle />} />
         </div>
+      )}
 
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-amber-100 rounded-lg">
-              <Clock className="w-6 h-6 text-amber-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Pending</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.pending}</p>
-            </div>
-          </div>
-          <div className="mt-2 text-sm text-amber-600">
-            {formatCurrency(stats.pendingAmount)} total
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-green-100 rounded-lg">
-              <CheckCircle className="w-6 h-6 text-green-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Disetujui</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.approved}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-red-100 rounded-lg">
-              <XCircle className="w-6 h-6 text-red-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Ditolak</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.rejected}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-blue-100 rounded-lg">
-              <CheckCircle className="w-6 h-6 text-blue-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Selesai</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.completed}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white p-6 rounded-lg shadow border border-gray-200 mb-6">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
-          <div className="flex items-center space-x-4">
+      <Card className="overflow-hidden">
+        {/* Filters */}
+        <div className="flex flex-col gap-3 border-b p-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-              <input
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
                 type="text"
                 placeholder="Cari driver atau ID..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="pl-9 sm:w-64"
               />
             </div>
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value as any)}
-              className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-            >
+            <Select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as any)} className="sm:w-44" aria-label="Filter status">
               <option value="all">Semua Status</option>
               <option value="pending">Pending</option>
               <option value="approved">Disetujui</option>
               <option value="rejected">Ditolak</option>
               <option value="completed">Selesai</option>
-            </select>
+            </Select>
           </div>
-          <div className="flex space-x-2">
-            <button
-              onClick={fetchWithdrawals}
-              disabled={loading}
-              className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-blue-400 transition-colors"
-            >
-              {loading ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                  Loading...
-                </>
-              ) : (
-                <>
-                  <div className="w-4 h-4 mr-2"><RefreshCcw className="w-4 h-4 mr-2" /></div>
-                  Refresh
-                </>
-              )}
-            </button>
-            <button
-              onClick={() => window.print()}
-              className="flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Export Laporan
-            </button>
-          </div>
+          {embedded && (
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={fetchWithdrawals} disabled={loading}>
+                <RefreshCcw className={cn(loading && 'animate-spin')} />
+                {loading ? 'Memuat…' : 'Refresh'}
+              </Button>
+              <Button onClick={() => window.print()}>
+                <Download />
+                Export Laporan
+              </Button>
+            </div>
+          )}
         </div>
-      </div>
 
-      {/* Withdrawal Requests Table */}
-      <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Driver
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Jumlah
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Bank
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Tanggal Request
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Aksi
-                </th>
-              </tr>
-            </thead>
-                         <tbody className="bg-white divide-y divide-gray-200">
-               {currentRequests.map((request) => (
-                <tr key={request.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                        <Users className="w-4 h-4 text-green-600" />
-                      </div>
-                      <div className="ml-4">
-                        <div className="text-sm font-medium text-gray-900">{request.driverName}</div>
-                        <div className="text-sm text-gray-500">ID: {request.driverId}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">{formatCurrency(request.amount)}</div>
-                    <div className="text-sm text-gray-500">Saldo: {formatCurrency(request.driverBalance)}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">{request.bankAccount.bankName}</div>
-                    <div className="text-sm text-gray-500">{request.bankAccount.accountNumber}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {formatDate(request.requestDate)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      {getStatusIcon(request.status)}
-                      <span className={`ml-2 px-2 py-1 text-xs font-medium rounded-full ${getStatusBadge(request.status)}`}>
-                        {request.status === 'approved' ? 'Disetujui' :
-                          request.status === 'pending' ? 'Pending' :
-                            request.status === 'completed' ? 'Selesai' : 'Ditolak'}
+        {/* Withdrawal Requests Table */}
+        {loading ? (
+          <TableSkeleton rows={6} columns={6} withCard={false} />
+        ) : currentRequests.length > 0 ? (
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Driver</TableHead>
+                <TableHead>Jumlah</TableHead>
+                <TableHead>Bank</TableHead>
+                <TableHead>Tanggal Request</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {currentRequests.map((request) => (
+                <TableRow key={request.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+                        <Users className="h-4 w-4" />
                       </span>
+                      <div>
+                        <div className="font-semibold">{request.driverName}</div>
+                        <div className="text-xs text-muted-foreground">ID: {request.driverId}</div>
+                      </div>
                     </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => openDetailModal(request)}
-                        className="text-blue-600 hover:text-blue-900"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
+                  </TableCell>
+                  <TableCell>
+                    <div className="tabular font-bold">{formatCurrency(request.amount)}</div>
+                    <div className="tabular text-xs text-muted-foreground">Saldo: {formatCurrency(request.driverBalance)}</div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="font-medium">{request.bankAccount.bankName}</div>
+                    <div className="font-mono text-xs text-muted-foreground">{request.bankAccount.accountNumber}</div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{formatDate(request.requestDate)}</TableCell>
+                  <TableCell>
+                    <Badge variant={statusVariant(request.status)} dot>{statusLabel(request.status)}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button variant="ghost" size="icon-sm" onClick={() => openDetailModal(request)} aria-label="Lihat detail" title="Lihat detail">
+                        <Eye />
+                      </Button>
                       {request.status === 'pending' && (
                         <>
-                          <button
-                            onClick={() => openConfirmModal('approve', request)}
-                            className="flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
-                            title="Approve"
-                          >
-                            <Check className="w-4 h-4 mr-1" />
-                            SETUJU
-                          </button>
-                          <button
-                            onClick={() => openConfirmModal('reject', request)}
-                            className="flex items-center px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
-                            title="Reject"
-                          >
-                            <X className="w-4 h-4 mr-1" />
-                            TOLAK
-                          </button>
+                          <Button size="sm" onClick={() => openConfirmModal('approve', request)} title="Approve">
+                            <Check />
+                            Setuju
+                          </Button>
+                          <Button size="sm" variant="destructive" onClick={() => openConfirmModal('reject', request)} title="Reject">
+                            <X />
+                            Tolak
+                          </Button>
                         </>
                       )}
                       {request.status === 'approved' && (
-                        <button
-                          onClick={() => openConfirmModal('complete', request)}
-                            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-                          title="Mark as Completed"
-                        >
-                          <CheckCircle className="w-4 h-4 mr-2" />
-                          SELESAI
-                        </button>
+                        <Button size="sm" variant="secondary" onClick={() => openConfirmModal('complete', request)} title="Mark as Completed">
+                          <CheckCircle />
+                          Selesai
+                        </Button>
                       )}
                     </div>
-                  </td>
-                </tr>
-                             ))}
-             </tbody>
-           </table>
-           
-           {/* Empty state */}
-           {currentRequests.length === 0 && (
-             <div className="text-center py-12">
-               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                 <Receipt className="w-8 h-8 text-gray-400" />
-               </div>
-               <h3 className="text-lg font-medium text-gray-900 mb-2">Tidak ada data withdrawal</h3>
-               <p className="text-gray-500">
-                 {filteredRequests.length === 0 
-                   ? 'Belum ada permintaan withdrawal yang ditemukan.'
-                   : 'Tidak ada data yang sesuai dengan filter yang dipilih.'
-                 }
-               </p>
-             </div>
-           )}
-         </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <EmptyState
+            icon={<Receipt />}
+            title="Tidak ada data withdrawal"
+            description={
+              filteredRequests.length === 0
+                ? 'Belum ada permintaan withdrawal yang ditemukan.'
+                : 'Tidak ada data yang sesuai dengan filter yang dipilih.'
+            }
+          />
+        )}
 
-         {/* Pagination */}
-         {totalPages > 1 && (
-           <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
-             <div className="flex-1 flex justify-between sm:hidden">
-               <button
-                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                 disabled={currentPage === 1}
-                 className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-               >
-                 Sebelumnya
-               </button>
-               <button
-                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                 disabled={currentPage === totalPages}
-                 className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-               >
-                 Selanjutnya
-               </button>
-             </div>
-             <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-               <div>
-                 <p className="text-sm text-gray-700">
-                   Menampilkan{' '}
-                   <span className="font-medium">{startIndex + 1}</span>
-                   {' '}sampai{' '}
-                   <span className="font-medium">{Math.min(endIndex, filteredRequests.length)}</span>
-                   {' '}dari{' '}
-                   <span className="font-medium">{filteredRequests.length}</span>
-                   {' '}hasil
-                 </p>
-               </div>
-               <div>
-                 <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-                   <button
-                     onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                     disabled={currentPage === 1}
-                     className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                   >
-                     <span className="sr-only">Sebelumnya</span>
-                     <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                       <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
-                     </svg>
-                   </button>
-                   
-                   {/* Page numbers */}
-                   {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                     <button
-                       key={page}
-                       onClick={() => setCurrentPage(page)}
-                       className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
-                         currentPage === page
-                           ? 'z-10 bg-green-50 border-green-500 text-green-600'
-                           : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
-                       }`}
-                     >
-                       {page}
-                     </button>
-                   ))}
-                   
-                   <button
-                     onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                     disabled={currentPage === totalPages}
-                     className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                   >
-                     <span className="sr-only">Selanjutnya</span>
-                     <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                       <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-                     </svg>
-                   </button>
-                 </nav>
-               </div>
-             </div>
-           </div>
-         )}
-       </div>
+        {/* Pagination */}
+        {!loading && totalPages > 1 && (
+          <TablePagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            startIndex={startIndex}
+            endIndex={endIndex}
+            total={filteredRequests.length}
+            unit="hasil"
+            onPageChange={setCurrentPage}
+          />
+        )}
+      </Card>
 
       {/* Detail Modal */}
-      {showDetailModal && selectedRequest && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900">Detail Penarikan</h3>
-                <p className="text-sm text-gray-500 mt-1">ID: {selectedRequest.id}</p>
-              </div>
-              <div className="flex items-center space-x-3">
-                <div className="flex items-center">
-                  {getStatusIcon(selectedRequest.status)}
-                  <span className={`ml-2 px-3 py-1 text-sm font-medium rounded-full ${getStatusBadge(selectedRequest.status)}`}>
-                    {selectedRequest.status === 'approved' ? 'Disetujui' :
-                      selectedRequest.status === 'pending' ? 'Pending' :
-                      selectedRequest.status === 'completed' ? 'Selesai' : 'Ditolak'}
-                  </span>
+      <Dialog open={showDetailModal && !!selectedRequest} onOpenChange={setShowDetailModal}>
+        <DialogContent className="max-w-2xl">
+          {selectedRequest && (
+            <>
+              <DialogHeader>
+                <div className="flex flex-wrap items-center gap-3">
+                  <DialogTitle>Detail Penarikan</DialogTitle>
+                  <Badge variant={statusVariant(selectedRequest.status)} dot>{statusLabel(selectedRequest.status)}</Badge>
                 </div>
-                <button
-                  onClick={() => setShowDetailModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
-            </div>
+                <DialogDescription>ID: {selectedRequest.id}</DialogDescription>
+              </DialogHeader>
 
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <h4 className="font-medium text-gray-900 mb-2">Informasi Driver</h4>
-                  <div className="space-y-2 text-sm">
-                    <div><span className="font-medium">Nama:</span> {selectedRequest.driverName}</div>
-                    <div><span className="font-medium">ID Driver:</span> {selectedRequest.driverId}</div>
-                    <div><span className="font-medium">Saldo Saat Ini:</span> {formatCurrency(selectedRequest.driverBalance)}</div>
-                    <div><span className="font-medium">Total Pendapatan:</span> {formatCurrency(selectedRequest.totalEarnings)}</div>
-                    <div><span className="font-medium">Penarikan Sebelumnya:</span> {formatCurrency(selectedRequest.previousWithdrawals)}</div>
-                    <div><span className="font-medium">Persentase Penarikan:</span> {((selectedRequest.amount / selectedRequest.totalEarnings) * 100).toFixed(1)}%</div>
-                  </div>
-                </div>
+              <div className="grid gap-6 md:grid-cols-2">
+                <section>
+                  <h4 className="mb-1 text-sm font-bold">Informasi Driver</h4>
+                  <dl className="divide-y">
+                    <DetailRow label="Nama">{selectedRequest.driverName}</DetailRow>
+                    <DetailRow label="ID Driver">{selectedRequest.driverId}</DetailRow>
+                    <DetailRow label="Saldo Saat Ini">{formatCurrency(selectedRequest.driverBalance)}</DetailRow>
+                    <DetailRow label="Total Pendapatan">{formatCurrency(selectedRequest.totalEarnings)}</DetailRow>
+                    <DetailRow label="Penarikan Sebelumnya">{formatCurrency(selectedRequest.previousWithdrawals)}</DetailRow>
+                    <DetailRow label="Persentase Penarikan">{((selectedRequest.amount / selectedRequest.totalEarnings) * 100).toFixed(1)}%</DetailRow>
+                  </dl>
+                </section>
 
-                <div>
-                  <h4 className="font-medium text-gray-900 mb-2">Informasi Penarikan</h4>
-                  <div className="space-y-2 text-sm">
-                    <div><span className="font-medium">ID Withdrawal:</span> {selectedRequest.id}</div>
-                    <div><span className="font-medium">Jumlah:</span> {formatCurrency(selectedRequest.amount)}</div>
-                    <div><span className="font-medium">Tanggal Request:</span> {formatDate(selectedRequest.requestDate)}</div>
-                    <div><span className="font-medium">Status:</span>
-                      <span className={`ml-2 px-2 py-1 text-xs font-medium rounded-full ${getStatusBadge(selectedRequest.status)}`}>
-                        {selectedRequest.status === 'approved' ? 'Disetujui' :
-                          selectedRequest.status === 'pending' ? 'Pending' :
-                          selectedRequest.status === 'completed' ? 'Selesai' : 'Ditolak'}
-                      </span>
-                    </div>
+                <section>
+                  <h4 className="mb-1 text-sm font-bold">Informasi Penarikan</h4>
+                  <dl className="divide-y">
+                    <DetailRow label="ID Withdrawal">{selectedRequest.id}</DetailRow>
+                    <DetailRow label="Jumlah">{formatCurrency(selectedRequest.amount)}</DetailRow>
+                    <DetailRow label="Tanggal Request">{formatDate(selectedRequest.requestDate)}</DetailRow>
+                    <DetailRow label="Status">
+                      <Badge variant={statusVariant(selectedRequest.status)}>{statusLabel(selectedRequest.status)}</Badge>
+                    </DetailRow>
                     {selectedRequest.approvedDate && (
-                      <div><span className="font-medium">Tanggal Disetujui:</span> {formatDate(selectedRequest.approvedDate)}</div>
+                      <DetailRow label="Tanggal Disetujui">{formatDate(selectedRequest.approvedDate)}</DetailRow>
                     )}
-                    {selectedRequest.approvedBy && (
-                      <div><span className="font-medium">Disetujui Oleh:</span> {selectedRequest.approvedBy}</div>
-                    )}
+                    {selectedRequest.approvedBy && <DetailRow label="Disetujui Oleh">{selectedRequest.approvedBy}</DetailRow>}
                     {selectedRequest.rejectedDate && (
-                      <div><span className="font-medium">Tanggal Ditolak:</span> {formatDate(selectedRequest.rejectedDate)}</div>
+                      <DetailRow label="Tanggal Ditolak">{formatDate(selectedRequest.rejectedDate)}</DetailRow>
                     )}
-                    {selectedRequest.rejectedBy && (
-                      <div><span className="font-medium">Ditolak Oleh:</span> {selectedRequest.rejectedBy}</div>
-                    )}
+                    {selectedRequest.rejectedBy && <DetailRow label="Ditolak Oleh">{selectedRequest.rejectedBy}</DetailRow>}
                     {selectedRequest.status === 'completed' && (
-                      <div><span className="font-medium">Status Transfer:</span> <span className="text-blue-600">Transfer dana telah selesai</span></div>
+                      <DetailRow label="Status Transfer"><span className="text-primary">Transfer dana telah selesai</span></DetailRow>
                     )}
-                  </div>
-                </div>
+                  </dl>
+                </section>
+
+                <section>
+                  <h4 className="mb-1 text-sm font-bold">Informasi Bank</h4>
+                  <dl className="divide-y">
+                    <DetailRow label="Bank/E-Wallet">{selectedRequest.bankAccount.bankName}</DetailRow>
+                    <DetailRow label="Nomor Rekening/ID"><span className="font-mono">{selectedRequest.bankAccount.accountNumber}</span></DetailRow>
+                    <DetailRow label="Nama Pemilik">{selectedRequest.bankAccount.accountName}</DetailRow>
+                  </dl>
+                </section>
+
+                <section>
+                  <h4 className="mb-1 text-sm font-bold">Ringkasan Keuangan</h4>
+                  <dl className="divide-y">
+                    <DetailRow label="Total Pendapatan">{formatCurrency(selectedRequest.totalEarnings)}</DetailRow>
+                    <DetailRow label="Penarikan Sebelumnya">{formatCurrency(selectedRequest.previousWithdrawals)}</DetailRow>
+                    <DetailRow label="Saldo Setelah Penarikan">{formatCurrency(selectedRequest.driverBalance - selectedRequest.amount)}</DetailRow>
+                  </dl>
+                </section>
               </div>
 
-              <div>
-                <h4 className="font-medium text-gray-900 mb-2">Informasi Bank</h4>
-                <div className="space-y-2 text-sm">
-                  <div><span className="font-medium">Bank/E-Wallet:</span> {selectedRequest.bankAccount.bankName}</div>
-                  <div><span className="font-medium">Nomor Rekening/ID:</span> {selectedRequest.bankAccount.accountNumber}</div>
-                  <div><span className="font-medium">Nama Pemilik:</span> {selectedRequest.bankAccount.accountName}</div>
-                </div>
-              </div>
+              {selectedRequest.status === 'rejected' && selectedRequest.reason && (
+                <InlineAlert tone="error">
+                  <p className="font-bold">Alasan Penolakan</p>
+                  <p className="mt-0.5 font-normal">{selectedRequest.reason}</p>
+                </InlineAlert>
+              )}
 
-              <div>
-                <h4 className="font-medium text-gray-900 mb-2">Ringkasan Keuangan</h4>
-                <div className="space-y-2 text-sm">
-                  <div><span className="font-medium">Total Pendapatan:</span> {formatCurrency(selectedRequest.totalEarnings)}</div>
-                  <div><span className="font-medium">Penarikan Sebelumnya:</span> {formatCurrency(selectedRequest.previousWithdrawals)}</div>
-                  <div><span className="font-medium">Saldo Setelah Penarikan:</span> {formatCurrency(selectedRequest.driverBalance - selectedRequest.amount)}</div>
-                </div>
-              </div>
+              {selectedRequest.status === 'completed' && (
+                <InlineAlert tone="success">
+                  <p className="font-bold">Transfer Dana Selesai</p>
+                  <p className="mt-0.5 font-normal">Dana telah berhasil ditransfer ke rekening driver. Proses withdrawal telah selesai.</p>
+                </InlineAlert>
+              )}
 
-                             {selectedRequest.status === 'rejected' && selectedRequest.reason && (
-                 <div>
-                   <h4 className="font-medium text-gray-900 mb-2">Alasan Penolakan</h4>
-                   <div className="text-sm text-red-600 bg-red-50 p-3 rounded-md border border-red-200">
-                     <div className="flex items-start">
-                       <XCircle className="w-4 h-4 text-red-500 mr-2 mt-0.5 flex-shrink-0" />
-                       <div>
-                         <p className="font-medium mb-1">Alasan:</p>
-                         <p>{selectedRequest.reason}</p>
-                       </div>
-                     </div>
-                   </div>
-                 </div>
-               )}
-
-               {selectedRequest.status === 'completed' && (
-                 <div>
-                   <h4 className="font-medium text-gray-900 mb-2">Status Penyelesaian</h4>
-                   <div className="text-sm text-blue-600 bg-blue-50 p-3 rounded-md border border-blue-200">
-                     <div className="flex items-start">
-                       <CheckCircle className="w-4 h-4 text-blue-500 mr-2 mt-0.5 flex-shrink-0" />
-                       <div>
-                         <p className="font-medium mb-1">Transfer Dana Selesai</p>
-                         <p>Dana telah berhasil ditransfer ke rekening driver. Proses withdrawal telah selesai.</p>
-                       </div>
-                     </div>
-                   </div>
-                 </div>
-               )}
-            </div>
-
-            {selectedRequest.status === 'pending' && (
-              <div className="flex items-center justify-end space-x-3 mt-6 pt-4 border-t">
-                <button
-                  onClick={() => openConfirmModal('reject', selectedRequest)}
-                  className="px-4 py-2 border border-red-300 text-red-700 rounded-md hover:bg-red-50 transition-colors"
-                >
-                  Tolak
-                </button>
-                <button
-                  onClick={() => openConfirmModal('approve', selectedRequest)}
-                  className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
-                >
-                  Setujui
-                </button>
-              </div>
-            )}
-            {selectedRequest.status === 'approved' && (
-              <div className="flex items-center justify-end space-x-3 mt-6 pt-4 border-t">
-                <button
-                  onClick={() => openConfirmModal('complete', selectedRequest)}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-                >
-                  Tandai Selesai
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+              {selectedRequest.status === 'pending' && (
+                <DialogFooter className="border-t pt-4">
+                  <Button variant="outline" className="border-red-200 text-red-700 hover:bg-red-50" onClick={() => openConfirmModal('reject', selectedRequest)}>
+                    Tolak
+                  </Button>
+                  <Button onClick={() => openConfirmModal('approve', selectedRequest)}>Setujui</Button>
+                </DialogFooter>
+              )}
+              {selectedRequest.status === 'approved' && (
+                <DialogFooter className="border-t pt-4">
+                  <Button onClick={() => openConfirmModal('complete', selectedRequest)}>Tandai Selesai</Button>
+                </DialogFooter>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Confirmation Modal */}
-      {showConfirmModal && confirmRequest && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">
-                {confirmAction === 'approve' && 'Konfirmasi Persetujuan'}
-                {confirmAction === 'reject' && 'Konfirmasi Penolakan'}
-                {confirmAction === 'complete' && 'Konfirmasi Penyelesaian'}
-              </h3>
-              <button
-                onClick={closeConfirmModal}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
+      <Dialog open={showConfirmModal && !!confirmRequest} onOpenChange={(open) => { if (!open) closeConfirmModal(); }}>
+        <DialogContent>
+          {confirmRequest && (
+            <>
+              <DialogHeader>
+                <DialogTitle>
+                  {confirmAction === 'approve' && 'Konfirmasi Persetujuan'}
+                  {confirmAction === 'reject' && 'Konfirmasi Penolakan'}
+                  {confirmAction === 'complete' && 'Konfirmasi Penyelesaian'}
+                </DialogTitle>
+              </DialogHeader>
 
-            <div className="space-y-4">
-              <div className="bg-gray-50 p-4 rounded-md">
-                <div className="text-sm text-gray-600 mb-2">
-                  <strong>Driver:</strong> {confirmRequest.driverName}
-                </div>
-                <div className="text-sm text-gray-600 mb-2">
-                  <strong>Jumlah:</strong> {formatCurrency(confirmRequest.amount)}
-                </div>
-                <div className="text-sm text-gray-600">
-                  <strong>Bank:</strong> {confirmRequest.bankAccount.bankName} - {confirmRequest.bankAccount.accountNumber}
-                </div>
-              </div>
+              <dl className="divide-y rounded-xl bg-muted/60 px-4 py-1">
+                <DetailRow label="Driver">{confirmRequest.driverName}</DetailRow>
+                <DetailRow label="Jumlah">{formatCurrency(confirmRequest.amount)}</DetailRow>
+                <DetailRow label="Bank">{confirmRequest.bankAccount.bankName} - {confirmRequest.bankAccount.accountNumber}</DetailRow>
+              </dl>
 
               {confirmAction === 'approve' && (
-                <div className="bg-green-50 border border-green-200 rounded-md p-4">
-                  <div className="flex items-center">
-                    <CheckCircle className="w-5 h-5 text-green-400 mr-2" />
-                    <div className="text-sm text-green-800">
-                      <strong>Konfirmasi Persetujuan</strong>
-                      <p className="mt-1">Dengan menyetujui withdrawal ini, saldo driver akan terpotong sebesar {formatCurrency(confirmRequest.amount)}.</p>
-                    </div>
-                  </div>
-                </div>
+                <InlineAlert tone="success">
+                  Dengan menyetujui withdrawal ini, saldo driver akan terpotong sebesar {formatCurrency(confirmRequest.amount)}.
+                </InlineAlert>
               )}
 
               {confirmAction === 'reject' && (
-                <div className="space-y-3">
-                  <div className="bg-red-50 border border-red-200 rounded-md p-4">
-                    <div className="flex items-center">
-                      <XCircle className="w-5 h-5 text-red-400 mr-2" />
-                      <div className="text-sm text-red-800">
-                        <strong>Konfirmasi Penolakan</strong>
-                        <p className="mt-1">Dengan menolak withdrawal ini, driver akan menerima notifikasi penolakan.</p>
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Alasan Penolakan (Opsional)
-                    </label>
-                    <textarea
+                <>
+                  <InlineAlert tone="error">
+                    Dengan menolak withdrawal ini, driver akan menerima notifikasi penolakan.
+                  </InlineAlert>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reject-reason">Alasan Penolakan (Opsional)</Label>
+                    <Textarea
+                      id="reject-reason"
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
                       placeholder="Masukkan alasan penolakan..."
                       rows={3}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
                     />
                   </div>
-                </div>
+                </>
               )}
 
               {confirmAction === 'complete' && (
-                <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
-                  <div className="flex items-center">
-                    <CheckCircle className="w-5 h-5 text-blue-400 mr-2" />
-                    <div className="text-sm text-blue-800">
-                      <strong>Konfirmasi Penyelesaian</strong>
-                      <p className="mt-1">Dengan menandai sebagai selesai, Anda mengkonfirmasi bahwa transfer dana telah dilakukan ke rekening driver.</p>
-                    </div>
-                  </div>
-                </div>
+                <InlineAlert tone="info">
+                  Dengan menandai sebagai selesai, Anda mengkonfirmasi bahwa transfer dana telah dilakukan ke rekening driver.
+                </InlineAlert>
               )}
-            </div>
 
-            <div className="flex items-center justify-end space-x-3 mt-6 pt-4 border-t">
-              <button
-                onClick={closeConfirmModal}
-                className="px-4 py-2 text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors"
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleConfirmAction}
-                className={`px-4 py-2 text-white rounded-md transition-colors ${
-                  confirmAction === 'approve' 
-                    ? 'bg-green-600 hover:bg-green-700' 
-                    : confirmAction === 'reject'
-                    ? 'bg-red-600 hover:bg-red-700'
-                    : 'bg-blue-600 hover:bg-blue-700'
-                }`}
-              >
-                {confirmAction === 'approve' && 'Setujui'}
-                {confirmAction === 'reject' && 'Tolak'}
-                {confirmAction === 'complete' && 'Tandai Selesai'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={closeConfirmModal}>Batal</Button>
+                <Button variant={confirmAction === 'reject' ? 'destructive' : 'default'} onClick={handleConfirmAction}>
+                  {confirmAction === 'approve' && 'Setujui'}
+                  {confirmAction === 'reject' && 'Tolak'}
+                  {confirmAction === 'complete' && 'Tandai Selesai'}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
+
+  return embedded ? <div>{content}</div> : <PageContainer>{content}</PageContainer>;
 };
 
 export default WithdrawalManagement;

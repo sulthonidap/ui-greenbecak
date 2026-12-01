@@ -1,10 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Edit3, Trash2, Plus, Users, Phone, Car, X, CheckSquare, Shield, Key, QrCode, Download, Copy, AlertTriangle } from 'lucide-react';
+import { Edit3, Trash2, Plus, Users, Phone, Car, CheckSquare, Shield, Key, QrCode, Download, Copy, AlertTriangle, Search } from 'lucide-react';
+import { PageContainer, PageHeader } from '@/components/common/PageHeader';
+import { StatCard } from '@/components/common/StatCard';
+import { EmptyState, ErrorState, InlineAlert } from '@/components/common/States';
+import { DashboardPageSkeleton } from '@/components/common/Skeletons';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Input, Select } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 import { adminAPI } from '../services/api';
 import { showSuccess, showError } from '../utils/toast';
 import { useAuth } from '../context/AuthContext';
-import { getPageNumbers, PAGE_SIZE_OPTIONS } from '../utils/pagination';
+import { TablePagination } from '@/components/common/TablePagination';
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -100,16 +111,17 @@ const UserManagement: React.FC = () => {
 
   // Pilihan jenis QR (dipakai di header tabel & jendela QR driver)
   const renderQRModeToggle = () => (
-    <div className="inline-flex items-center rounded-md border border-gray-300 p-0.5 bg-gray-50" role="group" aria-label="Jenis QR">
-      <span className="px-2 text-xs text-gray-500">Jenis QR:</span>
+    <div className="inline-flex items-center rounded-lg border bg-muted/60 p-0.5" role="group" aria-label="Jenis QR">
+      <span className="px-2 text-xs font-medium text-muted-foreground">Jenis QR:</span>
+
       {(Object.keys(QR_MODES) as QRMode[]).map(m => (
         <button
           key={m}
           type="button"
           onClick={() => setQrMode(m)}
           aria-pressed={qrMode === m}
-          className={`px-3 py-1.5 text-xs font-medium rounded ${
-            qrMode === m ? 'bg-white shadow text-green-700' : 'text-gray-600 hover:text-gray-900'
+          className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+            qrMode === m ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'
           }`}
         >
           {QR_MODES[m].label}
@@ -594,15 +606,6 @@ const UserManagement: React.FC = () => {
   const totalEarnings = drivers.reduce((sum, driver) => sum + (driver.totalEarnings || 0), 0);
   const totalTrips = drivers.reduce((sum, driver) => sum + (driver.totalTrips || 0), 0);
 
-  const getRoleBadgeColor = (role: string) => {
-    switch (role) {
-      case 'admin': return 'bg-red-100 text-red-800';
-      case 'driver': return 'bg-blue-100 text-blue-800';
-      case 'customer': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
   const getRoleDisplayName = (role: string) => {
     switch (role) {
       case 'admin': return 'Admin';
@@ -614,600 +617,402 @@ const UserManagement: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="p-6">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-            <p className="mt-4 text-gray-600">Memuat data user...</p>
-          </div>
-        </div>
-      </div>
+      <PageContainer>
+        <DashboardPageSkeleton stats={4} rows={8} columns={6} />
+      </PageContainer>
     );
   }
 
   if (error) {
     return (
-      <div className="p-6">
-        <div className="bg-red-50 border border-red-200 rounded-md p-4">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <X className="h-5 w-5 text-red-400" />
-            </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-red-800">
-                Error: {error}
-              </p>
-              <button
-                onClick={fetchUsers}
-                className="mt-2 text-sm text-red-600 hover:text-red-800 underline"
-              >
-                Coba lagi
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageContainer>
+        <PageHeader title="Pengguna" description="Kelola semua user sistem BecakJogja" />
+        <ErrorState title="Data user gagal dimuat" message={`Error: ${error}`} onRetry={fetchUsers} />
+      </PageContainer>
     );
   }
 
+  const confirmTarget = users.find(u => u.id === selectedUserId);
+  const confirmName = confirmTarget?.name || 'user ini';
+  const willDeactivate = confirmTarget?.status === 'active';
+  const confirmContent = {
+    delete: {
+      title: 'Hapus User',
+      message: `Hapus ${confirmName}?${confirmTarget?.role === 'driver' ? ' Data driver-nya juga ikut dihapus, tapi riwayat order tetap tersimpan.' : ''} Tindakan ini tidak dapat dibatalkan.`,
+      button: 'Hapus',
+      variant: 'destructive' as const,
+      className: '',
+    },
+    resetPassword: {
+      title: 'Reset Password',
+      message: `Reset password ${confirmName}? Password baru akan dibuat acak dan hanya ditampilkan sekali.`,
+      button: 'Reset Password',
+      variant: 'default' as const,
+      className: 'bg-orange-600 hover:bg-orange-700',
+    },
+    toggleStatus: {
+      title: willDeactivate ? 'Nonaktifkan User' : 'Aktifkan User',
+      message: willDeactivate
+        ? `Nonaktifkan ${confirmName}? User ini tidak akan bisa login sampai diaktifkan kembali.`
+        : `Aktifkan kembali ${confirmName}? User ini akan bisa login lagi.`,
+      button: willDeactivate ? 'Nonaktifkan' : 'Aktifkan',
+      variant: (willDeactivate ? 'destructive' : 'default') as 'destructive' | 'default',
+      className: '',
+    },
+  }[confirmAction || 'delete'];
+
+  const roleBadgeVariant = (role: string) =>
+    role === 'admin' ? 'danger' : role === 'driver' ? 'info' : role === 'customer' ? 'success' : 'neutral';
+
   return (
-    <div className="p-6">
+    <PageContainer>
       {showSuccessMessage && (
-        <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-md">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <CheckSquare className="h-5 w-5 text-green-400" />
-            </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-green-800">
-                {location.state?.message || 'Operasi berhasil!'}
-              </p>
-            </div>
-            <div className="ml-auto pl-3">
-              <button
-                onClick={() => setShowSuccessMessage(false)}
-                className="inline-flex text-green-400 hover:text-green-600"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
+        <InlineAlert tone="success" onClose={() => setShowSuccessMessage(false)} className="mb-6">
+          {location.state?.message || 'Operasi berhasil!'}
+        </InlineAlert>
       )}
-      <div className="mb-6">
-        
-        <h1 className="text-3xl font-bold text-gray-900">User Management</h1>
-        <p className="text-gray-600 mt-2">Kelola semua user sistem GreenBecak</p>
-      </div>
+
+      <PageHeader
+        title="Pengguna"
+        description="Kelola semua user sistem BecakJogja"
+        actions={
+          <Button onClick={() => navigate('/admin/create-user')}>
+            <Plus />
+            Tambah User
+          </Button>
+        }
+      />
 
       {/* Statistik */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-blue-50 p-4 rounded-lg border border-blue-100">
-          <div className="flex items-center">
-            <Users className="w-8 h-8 text-blue-600 mr-3" />
-            <div>
-              <p className="text-sm text-blue-600">Total User</p>
-              <p className="text-2xl font-bold text-blue-700">{users.length}</p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-green-50 p-4 rounded-lg border border-green-100">
-          <div className="flex items-center">
-            <Users className="w-8 h-8 text-green-600 mr-3" />
-            <div>
-              <p className="text-sm text-green-600">User Aktif</p>
-              <p className="text-2xl font-bold text-green-700">{activeUsers.length}</p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-purple-50 p-4 rounded-lg border border-purple-100">
-          <div className="flex items-center">
-            <Car className="w-8 h-8 text-purple-600 mr-3" />
-            <div>
-              <p className="text-sm text-purple-600">Total Driver</p>
-              <p className="text-2xl font-bold text-purple-700">{drivers.length}</p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-amber-50 p-4 rounded-lg border border-amber-100">
-          <div className="flex items-center">
-            <Shield className="w-8 h-8 text-amber-600 mr-3" />
-            <div>
-              <p className="text-sm text-amber-600">Total Admin</p>
-              <p className="text-2xl font-bold text-amber-700">{admins.length}</p>
-            </div>
-          </div>
-        </div>
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard tone="primary" label="Total User" value={users.length} icon={<Users />} />
+        <StatCard label="User Aktif" value={activeUsers.length} icon={<CheckSquare />} />
+        <StatCard label="Total Driver" value={drivers.length} icon={<Car />} />
+        <StatCard label="Total Admin" value={admins.length} icon={<Shield />} />
       </div>
 
-      <div className="bg-white rounded-lg shadow">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
-            <div className="flex items-center">
-              <Users className="w-6 h-6 text-green-600 mr-3" />
-              <h2 className="text-lg font-semibold text-gray-900">Daftar User</h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {renderQRModeToggle()}
-              <button
-                onClick={downloadStaticQR}
-                className="flex items-center px-4 py-2 border border-blue-600 text-blue-600 rounded-md hover:bg-blue-50 transition-colors"
-              >
-                <QrCode className="w-4 h-4 mr-2" />
-                QR Statis
-              </button>
-              <button
-                onClick={downloadBulkQR}
-                className="flex items-center px-4 py-2 border border-purple-600 text-purple-600 rounded-md hover:bg-purple-50 transition-colors"
-              >
-                <QrCode className="w-4 h-4 mr-2" />
-                Bulk QR
-              </button>
-              <button
-                onClick={exportToPDF}
-                className="flex items-center px-4 py-2 border border-green-600 text-green-600 rounded-md hover:bg-green-50 transition-colors"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Download PDF
-              </button>
-              <button
-                onClick={() => navigate('/admin/create-user')}
-                className="flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Tambah User
-              </button>
-            </div>
+      <Card className="overflow-hidden">
+        <div className="flex flex-col gap-4 border-b p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="text-base font-semibold">Daftar User</h2>
+            <p className="text-sm text-muted-foreground">Unduh QR becak, ekspor PDF, atau kelola akun.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {renderQRModeToggle()}
+            <Button variant="outline" size="sm" onClick={downloadStaticQR}>
+              <QrCode />
+              QR Statis
+            </Button>
+            <Button variant="outline" size="sm" onClick={downloadBulkQR}>
+              <QrCode />
+              Bulk QR
+            </Button>
+            <Button variant="outline" size="sm" onClick={exportToPDF}>
+              <Download />
+              Download PDF
+            </Button>
           </div>
         </div>
 
-        <div className="p-6">
-          {/* Filter dan Search */}
-          <div className="mb-6 flex flex-col md:flex-row gap-4">
-            <div className="flex-1">
-              <input
-                type="text"
-                placeholder="Cari nama, username, email, telepon, atau kode driver..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+        {/* Filter dan Search */}
+        <div className="flex flex-col gap-3 border-b bg-muted/30 p-4 md:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Cari nama, username, email, telepon, atau kode driver..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <Select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+            className="md:w-44"
+            aria-label="Filter status"
+          >
+            <option value="all">Semua Status</option>
+            <option value="active">Aktif</option>
+            <option value="inactive">Tidak Aktif</option>
+          </Select>
+          <Select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value as 'all' | 'admin' | 'driver' | 'customer')}
+            className="md:w-44"
+            aria-label="Filter role"
+          >
+            <option value="all">Semua Role</option>
+            <option value="admin">Admin</option>
+            <option value="driver">Driver</option>
+            <option value="customer">Customer</option>
+          </Select>
+        </div>
+
+        {/* Tabel User */}
+        <div className="border-b px-5 py-2.5">
+          <p className="text-sm text-muted-foreground">
+            Menampilkan {filteredUsers.length === 0 ? 0 : startIndex + 1} - {Math.min(endIndex, filteredUsers.length)} dari {filteredUsers.length} user
+          </p>
+        </div>
+
+        {currentUsers.length > 0 ? (
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>User</TableHead>
+                <TableHead>Login Info</TableHead>
+                <TableHead>Role & Status</TableHead>
+                <TableHead>Kontak</TableHead>
+                <TableHead>Kendaraan</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {currentUsers.map((user) => (
+                <TableRow key={user.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-bold text-primary">
+                        {(user.name || '?').split(' ').slice(0, 2).map((p: string) => p[0]).join('').toUpperCase()}
+                      </span>
+                      <div>
+                        <div className="font-semibold">{user.name}</div>
+                        <div className="text-muted-foreground">{user.email}</div>
+                        <div className="text-xs text-muted-foreground/80">Bergabung: {formatDate(user.created_at)}</div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="font-medium">
+                      @{user.username}
+                      {isCurrentUser(user.id) && (
+                        <span className="ml-2 rounded bg-brand-yellow-soft px-1.5 py-0.5 align-middle text-[10px] font-bold text-amber-900">Anda</span>
+                      )}
+                    </div>
+                    {user.lastLogin && (
+                      <div className="text-xs text-muted-foreground">
+                        Login terakhir: {user.lastLogin.toLocaleString('id-ID')}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col items-start gap-1.5">
+                      <Badge variant={roleBadgeVariant(user.role)}>{getRoleDisplayName(user.role)}</Badge>
+                      <button
+                        onClick={() => handleStatusToggle(user.id)}
+                        disabled={isCurrentUser(user.id)}
+                        title={isCurrentUser(user.id) ? 'Tidak dapat menonaktifkan akun sendiri' : 'Klik untuk mengubah status'}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed',
+                          user.status === 'active'
+                            ? 'border-green-200 bg-green-50 text-green-800 hover:bg-green-100'
+                            : 'border-border bg-muted text-muted-foreground hover:bg-muted/70'
+                        )}
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                        {user.status === 'active' ? 'Aktif' : 'Tidak Aktif'}
+                      </button>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5 text-muted-foreground" />
+                      {user.phone || '-'}
+                    </div>
+                    <div className="max-w-[14rem] truncate text-muted-foreground">{user.address}</div>
+                  </TableCell>
+                  <TableCell>
+                    {user.role === 'driver' ? (
+                      <>
+                        <div className="font-mono text-xs font-semibold">{user.vehicleCode || '-'}</div>
+                        <div className="capitalize text-muted-foreground">{user.vehicleType?.replace('-', ' ')}</div>
+                        {user.driverCode && user.driverCode !== user.vehicleCode && (
+                          <div className="text-xs text-muted-foreground">Kode QR: {user.driverCode}</div>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-muted-foreground">-</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      {user.role === 'driver' && getQRCode(user) && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => handleGenerateQR(getQRCode(user), user.name)}
+                          title="Generate QR Code"
+                          aria-label="Generate QR Code"
+                          className="text-violet-700"
+                        >
+                          <QrCode />
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => handleEdit(user.id)}
+                        title="Edit User"
+                        aria-label="Edit User"
+                        className="text-primary"
+                      >
+                        <Edit3 />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => handleResetPassword(user.id)}
+                        title="Reset Password"
+                        aria-label="Reset Password"
+                        className="text-orange-600"
+                      >
+                        <Key />
+                      </Button>
+                      {!isCurrentUser(user.id) && (
+                        <Button
+                          variant="ghost-destructive"
+                          size="icon-sm"
+                          onClick={() => handleDelete(user.id)}
+                          title="Hapus User"
+                          aria-label="Hapus User"
+                        >
+                          <Trash2 />
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <EmptyState
+            icon={<Users />}
+            title={filteredUsers.length === 0 ? 'Tidak ada user yang ditemukan' : 'Tidak ada data untuk halaman ini'}
+            description={filteredUsers.length === 0 ? 'Coba ubah kata kunci atau filter.' : undefined}
+          />
+        )}
+
+        {/* Pagination */}
+        {filteredUsers.length > 0 && (
+          <TablePagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            startIndex={startIndex}
+            endIndex={endIndex}
+            total={filteredUsers.length}
+            unit="user"
+            itemsPerPage={itemsPerPage}
+            onItemsPerPageChange={setItemsPerPage}
+            onPageChange={setCurrentPage}
+          />
+        )}
+      </Card>
+
+      {/* QR Code Modal */}
+      <Dialog open={showQRModal} onOpenChange={setShowQRModal}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>QR Code Driver</DialogTitle>
+            <DialogDescription>
+              {selectedDriverName} · Driver Code: <span className="font-semibold text-foreground">{selectedDriverCode}</span>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="text-center">
+            <div className="mb-3">{renderQRModeToggle()}</div>
+            <div className="mb-4 flex justify-center rounded-xl border-2 border-dashed bg-white p-4">
+              <QRCodeSVG
+                className="qr-code-svg"
+                value={generateQRValue()}
+                size={200}
+                level="H"
+                includeMargin={true}
               />
             </div>
-            <div className="md:w-48">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-              >
-                <option value="all">Semua Status</option>
-                <option value="active">Aktif</option>
-                <option value="inactive">Tidak Aktif</option>
-              </select>
-            </div>
-            <div className="md:w-48">
-              <select
-                value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value as 'all' | 'admin' | 'driver' | 'customer')}
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-              >
-                <option value="all">Semua Role</option>
-                <option value="admin">Admin</option>
-                <option value="driver">Driver</option>
-                <option value="customer">Customer</option>
-              </select>
+            <p className="text-xs text-muted-foreground">
+              {qrMode === 'booking'
+                ? 'Scan untuk booking per km: penumpang memilih tujuan di peta, harga dihitung sesuai rute, order langsung ke becak '
+                : 'Scan untuk pesan langsung (harga paket) dengan becak '}
+              <span className="font-semibold text-foreground">{selectedDriverCode}</span>
+              <span className="mt-1 block break-all font-mono text-[11px] text-muted-foreground/80">{generateQRValue()}</span>
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <Button variant="outline" onClick={downloadQRCode}>
+                <Download />
+                Download QR Saja
+              </Button>
+              <Button onClick={downloadQRCard}>
+                <Download />
+                Download Kartu QR (Ada Nama & Kode)
+              </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
 
-          {/* Tabel User */}
-          <div className="overflow-x-auto">
-            <div className="px-6 py-3 border-b border-gray-200 bg-gray-50">
-              <p className="text-sm text-gray-700">
-                Menampilkan {startIndex + 1} - {Math.min(endIndex, filteredUsers.length)} dari {filteredUsers.length} user
-              </p>
-            </div>
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    User
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Login Info
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Role & Status
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Kontak
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Kendaraan
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Aksi
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {currentUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mr-3">
-                          <Users className="w-5 h-5 text-green-600" />
-                        </div>
-                        <div>
-                          <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                          <div className="text-sm text-gray-500">{user.email}</div>
-                          <div className="text-xs text-gray-400">Bergabung: {formatDate(user.created_at)}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div>
-                        <div className="text-sm font-medium text-gray-900">
-                          @{user.username}
-                          {isCurrentUser(user.id) && (
-                            <span className="ml-2 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-gray-200 text-gray-700 align-middle">Anda</span>
-                          )}
-                        </div>
-                        {user.lastLogin && (
-                          <div className="text-xs text-gray-400">
-                            Login terakhir: {user.lastLogin.toLocaleString('id-ID')}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="space-y-2">
-                        <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getRoleBadgeColor(user.role)}`}>
-                          {getRoleDisplayName(user.role)}
-                        </span>
-                        <button
-                          onClick={() => handleStatusToggle(user.id)}
-                          disabled={isCurrentUser(user.id)}
-                          title={isCurrentUser(user.id) ? 'Tidak dapat menonaktifkan akun sendiri' : 'Klik untuk mengubah status'}
-                          className={`block px-3 py-1 text-xs font-semibold rounded-full disabled:cursor-not-allowed ${
-                            user.status === 'active'
-                              ? 'bg-green-100 text-green-800 hover:bg-green-200'
-                              : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
-                          }`}
-                        >
-                          {user.status === 'active' ? 'Aktif' : 'Tidak Aktif'}
-                        </button>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div>
-                        <div className="flex items-center text-sm text-gray-900">
-                          <Phone className="w-4 h-4 mr-1" />
-                          {user.phone || '-'}
-                        </div>
-                        <div className="text-sm text-gray-500">{user.address}</div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div>
-                        {user.role === 'driver' ? (
-                          <>
-                            <div className="text-sm text-gray-900">{user.vehicleCode || '-'}</div>
-                            <div className="text-sm text-gray-500 capitalize">{user.vehicleType?.replace('-', ' ')}</div>
-                            {user.driverCode && user.driverCode !== user.vehicleCode && (
-                              <div className="text-xs text-gray-400">Kode QR: {user.driverCode}</div>
-                            )}
-                          </>
-                        ) : (
-                          <div className="text-sm text-gray-500">-</div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <div className="flex space-x-2">
-                        {user.role === 'driver' && getQRCode(user) && (
-                          <button
-                            onClick={() => handleGenerateQR(getQRCode(user), user.name)}
-                            className="text-purple-600 hover:text-purple-900"
-                            title="Generate QR Code"
-                          >
-                            <QrCode className="w-4 h-4" />
-                          </button>
-                        )}
-                        <button
-                          onClick={() => handleEdit(user.id)}
-                          className="text-blue-600 hover:text-blue-900"
-                          title="Edit User"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleResetPassword(user.id)}
-                          className="text-orange-600 hover:text-orange-900"
-                          title="Reset Password"
-                        >
-                          <Key className="w-4 h-4" />
-                        </button>
-                        {!isCurrentUser(user.id) && (
-                          <button
-                            onClick={() => handleDelete(user.id)}
-                            className="text-red-600 hover:text-red-900"
-                            title="Hapus User"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {/* Confirmation Modal */}
+      <Dialog
+        open={showConfirmModal}
+        onOpenChange={(open) => {
+          if (!open && !actionLoading) closeConfirmModal();
+        }}
+      >
+        <DialogContent hideClose className="max-w-sm text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100">
+            <AlertTriangle className="h-6 w-6 text-amber-600" />
           </div>
-
-          {currentUsers.length === 0 && (
-            <div className="text-center py-8">
-              <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-500">
-                {filteredUsers.length === 0 ? 'Tidak ada user yang ditemukan' : 'Tidak ada data untuk halaman ini'}
-              </p>
-            </div>
-          )}
-
-          {/* Pagination */}
-          {filteredUsers.length > 0 && (
-            <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
-              <div className="flex-1 flex justify-between sm:hidden">
-                <button
-                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                  disabled={currentPage === 1}
-                  className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Sebelumnya
-                </button>
-                <button
-                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                  disabled={currentPage === totalPages}
-                  className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Selanjutnya
-                </button>
-              </div>
-              <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4">
-                <div className="flex items-center gap-4">
-                  <p className="text-sm text-gray-700 whitespace-nowrap">
-                    Menampilkan{' '}
-                    <span className="font-medium">{startIndex + 1}</span>
-                    {' '}–{' '}
-                    <span className="font-medium">{Math.min(endIndex, filteredUsers.length)}</span>
-                    {' '}dari{' '}
-                    <span className="font-medium">{filteredUsers.length}</span>
-                    {' '}user
-                  </p>
-                  <select
-                    value={itemsPerPage}
-                    onChange={(e) => setItemsPerPage(Number(e.target.value))}
-                    aria-label="Jumlah baris per halaman"
-                    className="px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                  >
-                    {PAGE_SIZE_OPTIONS.map(n => (
-                      <option key={n} value={n}>{n} / halaman</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                      disabled={currentPage === 1}
-                      className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <span className="sr-only">Sebelumnya</span>
-                      <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
-                    </button>
-                    
-                    {/* Page numbers */}
-                    {getPageNumbers(currentPage, totalPages).map((page, idx) => page === 'ellipsis' ? (
-                      <span
-                        key={`ellipsis-${idx}`}
-                        className="relative inline-flex items-center px-3 py-2 border border-gray-300 bg-white text-sm text-gray-400"
-                      >
-                        …
-                      </span>
-                    ) : (
-                      <button
-                        key={page}
-                        onClick={() => setCurrentPage(page)}
-                        className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
-                          currentPage === page
-                            ? 'z-10 bg-green-50 border-green-500 text-green-600'
-                            : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
-                        }`}
-                      >
-                        {page}
-                      </button>
-                    ))}
-                    
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                      disabled={currentPage === totalPages}
-                      className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <span className="sr-only">Selanjutnya</span>
-                      <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-                      </svg>
-                    </button>
-                  </nav>
-                </div>
-              </div>
-            </div>
-                     )}
-         </div>
-       </div>
-
-       {/* QR Code Modal */}
-       {showQRModal && (
-         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-           <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-             <div className="mt-3">
-               <div className="flex items-center justify-between mb-4">
-                 <h3 className="text-lg font-medium text-gray-900">QR Code Driver</h3>
-                 <button
-                   onClick={() => setShowQRModal(false)}
-                   className="text-gray-400 hover:text-gray-600"
-                 >
-                   <X className="h-5 w-5" />
-                 </button>
-               </div>
-               <div className="text-center">
-                 <p className="text-sm text-gray-600 mb-2">{selectedDriverName}</p>
-                 <p className="text-xs text-gray-500 mb-3">Driver Code: <span className="font-semibold">{selectedDriverCode}</span></p>
-                 <div className="mb-3">{renderQRModeToggle()}</div>
-                 <div className="flex justify-center mb-4 p-4 bg-white rounded-lg border-2 border-gray-200">
-                   <QRCodeSVG
-                     className="qr-code-svg"
-                     value={generateQRValue()}
-                     size={200}
-                     level="H"
-                     includeMargin={true}
-                   />
-                 </div>
-                 <p className="text-xs text-gray-500 mb-4">
-                   {qrMode === 'booking'
-                     ? 'Scan untuk booking per km: penumpang memilih tujuan di peta, harga dihitung sesuai rute, order langsung ke becak '
-                     : 'Scan untuk pesan langsung (harga paket) dengan becak '}
-                   <span className="font-semibold">{selectedDriverCode}</span>
-                   <span className="block mt-1 font-mono text-[11px] text-gray-400 break-all">{generateQRValue()}</span>
-                 </p>
-                  <div className="flex flex-col space-y-2 mt-4">
-                    <button
-                      onClick={downloadQRCode}
-                      className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
-                    >
-                      <Download size={16} className="mr-2" />
-                      Download QR Saja
-                    </button>
-                    <button
-                      onClick={downloadQRCard}
-                      className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors"
-                      style={{ backgroundColor: '#264A7C' }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1e3a5f'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#264A7C'}
-                    >
-                      <Download size={16} className="mr-2" />
-                      Download Kartu QR (Ada Nama & Kode)
-                    </button>
-                  </div>
-               </div>
-             </div>
-           </div>
-         </div>
-       )}
-
-       {/* Confirmation Modal */}
-       {showConfirmModal && (
-         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-           <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-             <div className="mt-3 text-center">
-               {(() => {
-                 const target = users.find(u => u.id === selectedUserId);
-                 const name = target?.name || 'user ini';
-                 const willDeactivate = target?.status === 'active';
-                 const content = {
-                   delete: {
-                     title: 'Hapus User',
-                     message: `Hapus ${name}?${target?.role === 'driver' ? ' Data driver-nya juga ikut dihapus, tapi riwayat order tetap tersimpan.' : ''} Tindakan ini tidak dapat dibatalkan.`,
-                     button: 'Hapus',
-                     color: 'bg-red-600 hover:bg-red-700',
-                   },
-                   resetPassword: {
-                     title: 'Reset Password',
-                     message: `Reset password ${name}? Password baru akan dibuat acak dan hanya ditampilkan sekali.`,
-                     button: 'Reset Password',
-                     color: 'bg-orange-600 hover:bg-orange-700',
-                   },
-                   toggleStatus: {
-                     title: willDeactivate ? 'Nonaktifkan User' : 'Aktifkan User',
-                     message: willDeactivate
-                       ? `Nonaktifkan ${name}? User ini tidak akan bisa login sampai diaktifkan kembali.`
-                       : `Aktifkan kembali ${name}? User ini akan bisa login lagi.`,
-                     button: willDeactivate ? 'Nonaktifkan' : 'Aktifkan',
-                     color: willDeactivate ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700',
-                   },
-                 }[confirmAction || 'delete'];
-
-                 return (
-                   <>
-                     <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-amber-100 mb-4">
-                       <AlertTriangle className="h-6 w-6 text-amber-600" />
-                     </div>
-                     <h3 className="text-lg font-medium text-gray-900 mb-4">{content.title}</h3>
-                     <div className="mt-2 px-7 py-3">
-                       <p className="text-sm text-gray-500">{content.message}</p>
-                     </div>
-                     <div className="flex justify-center space-x-4 mt-6">
-                       <button
-                         onClick={closeConfirmModal}
-                         disabled={actionLoading}
-                         className="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition-colors disabled:opacity-50"
-                       >
-                         Batal
-                       </button>
-                       <button
-                         onClick={handleConfirmAction}
-                         disabled={actionLoading}
-                         className={`px-4 py-2 text-white rounded-md transition-colors disabled:opacity-50 ${content.color}`}
-                       >
-                         {actionLoading ? 'Memproses...' : content.button}
-                       </button>
-                     </div>
-                   </>
-                 );
-               })()}
-             </div>
-           </div>
-         </div>
-       )}
+          <DialogHeader className="pr-0">
+            <DialogTitle className="text-center">{confirmContent.title}</DialogTitle>
+            <DialogDescription className="text-center">{confirmContent.message}</DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="outline" onClick={closeConfirmModal} disabled={actionLoading}>
+              Batal
+            </Button>
+            <Button
+              variant={confirmContent.variant}
+              className={confirmContent.className}
+              onClick={handleConfirmAction}
+              loading={actionLoading}
+            >
+              {actionLoading ? 'Memproses...' : confirmContent.button}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Reset Password Result Modal */}
-      {resetResult && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-6 border w-96 max-w-[calc(100%-2rem)] shadow-lg rounded-md bg-white">
-            <div className="text-center">
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
-                <Key className="h-6 w-6 text-green-600" />
+      <Dialog open={!!resetResult} onOpenChange={(open) => { if (!open) setResetResult(null); }}>
+        <DialogContent className="max-w-sm text-center">
+          {resetResult && (
+            <>
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary">
+                <Key className="h-6 w-6 text-primary" />
               </div>
-              <h3 className="text-lg font-medium text-gray-900">Password Berhasil Direset</h3>
-              <p className="text-sm text-gray-500 mt-1">{resetResult.name} (@{resetResult.username})</p>
-              <div className="mt-4 flex items-center justify-between gap-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-md">
-                <code className="text-xl font-mono font-semibold tracking-wider text-gray-900 select-all">
+              <DialogHeader className="pr-0">
+                <DialogTitle className="text-center">Password Berhasil Direset</DialogTitle>
+                <DialogDescription className="text-center">{resetResult.name} (@{resetResult.username})</DialogDescription>
+              </DialogHeader>
+              <div className="flex items-center justify-between gap-2 rounded-xl border bg-muted/50 px-4 py-3">
+                <code className="select-all font-mono text-xl font-semibold tracking-wider">
                   {resetResult.password}
                 </code>
-                <button
-                  onClick={copyResetPassword}
-                  className="flex items-center px-3 py-1.5 text-sm text-green-700 border border-green-600 rounded-md hover:bg-green-50"
-                >
-                  <Copy className="w-4 h-4 mr-1" />
+                <Button variant="outline" size="sm" onClick={copyResetPassword}>
+                  <Copy />
                   Salin
-                </button>
+                </Button>
               </div>
-              <p className="text-xs text-amber-700 mt-3">
+              <p className="text-xs text-amber-700">
                 Catat atau kirim password ini ke user sekarang. Password tidak akan ditampilkan lagi setelah jendela ini ditutup.
               </p>
-              <button
-                onClick={() => setResetResult(null)}
-                className="mt-5 w-full px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
-              >
+              <Button className="w-full" onClick={() => setResetResult(null)}>
                 Selesai
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              </Button>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Hidden Canvas for Bulk QR Generation */}
       <div style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}>
@@ -1219,8 +1024,8 @@ const UserManagement: React.FC = () => {
           includeMargin={true}
         />
       </div>
-     </div>
-   );
- };
+    </PageContainer>
+  );
+};
 
 export default UserManagement;
