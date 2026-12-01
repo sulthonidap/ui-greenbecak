@@ -2,8 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import {
-  Loader2, Search, Bike, Navigation, CheckCircle2, XCircle, Phone, MessageCircle, MapPin, Flag, AlertCircle, Copy,
+  Loader2, Search, Bike, Navigation, CheckCircle2, XCircle, Phone, MessageCircle, MapPin, Flag, Copy, Check, SearchX,
 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState, ErrorState, InlineAlert } from '@/components/common/States';
+import { cn } from '@/lib/utils';
 import {
   DEFAULT_CENTER, TILE_URL, TILE_ATTRIBUTION, pickupIcon, dropIcon, driverIcon, FitBounds, RouteLine,
 } from '../components/booking/MapParts';
@@ -11,7 +16,6 @@ import {
   bookingAPI, apiErrorMessage, formatRupiah, lastBookingStore, toWaNumber, VEHICLE_LABELS, BookingView,
 } from '../services/bookingService';
 
-const themeColor = '#047857';
 const POLL_MS = 5000;
 
 const STEPS: { key: BookingView['status']; label: string }[] = [
@@ -130,21 +134,63 @@ const BookingStatusPage: React.FC = () => {
 
   if (notFound) {
     return (
-      <div className="max-w-lg mx-auto px-4 py-16 text-center">
-        <AlertCircle className="w-10 h-10 text-gray-400 mx-auto mb-3" />
-        <p className="text-gray-700 mb-4">Booking tidak ditemukan. Pastikan link yang kamu buka sudah benar.</p>
-        <Link to="/booking" className="inline-block px-4 py-2 rounded-lg text-white" style={{ backgroundColor: themeColor }}>
-          Buat booking baru
-        </Link>
+      <div className="mx-auto max-w-lg px-4 py-16">
+        <Card>
+          <EmptyState
+            icon={<SearchX />}
+            title="Booking tidak ditemukan"
+            description="Pastikan link yang kamu buka sudah benar."
+            action={
+              <Button asChild>
+                <Link to="/booking">Buat booking baru</Link>
+              </Button>
+            }
+          />
+        </Card>
       </div>
     );
   }
 
   if (!booking) {
+    if (error) {
+      return (
+        <div className="mx-auto max-w-lg px-4 py-16">
+          <ErrorState title="Status booking gagal dimuat" message={error} onRetry={load} />
+        </div>
+      );
+    }
     return (
-      <div className="flex flex-col items-center justify-center py-32 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin" style={{ color: themeColor }} />
-        {error && <p className="text-sm text-red-700">{error}</p>}
+      <div className="min-h-screen">
+        <div className="mx-auto max-w-5xl px-4 py-6 md:py-10" role="status" aria-label="Memuat status booking">
+          <Skeleton className="h-3 w-28" />
+          <Skeleton className="mt-2 h-8 w-56" />
+          <div className="mt-5 grid grid-cols-4 gap-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-1.5 rounded-full" />
+            ))}
+          </div>
+          <div className="mt-6 grid gap-5 md:grid-cols-5">
+            <Skeleton className="h-64 rounded-2xl md:col-span-3 md:h-[460px]" />
+            <div className="space-y-4 md:col-span-2">
+              <Card className="p-5">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-11 w-11 rounded-full" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                </div>
+                <Skeleton className="mt-4 h-3 w-full" />
+              </Card>
+              <Card className="space-y-4 p-5">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-6 w-24" />
+              </Card>
+            </div>
+          </div>
+          <span className="sr-only">Memuat…</span>
+        </div>
       </div>
     );
   }
@@ -152,29 +198,33 @@ const BookingStatusPage: React.FC = () => {
   const stepIndex = STEPS.findIndex(s => s.key === booking.status);
   const driver = booking.driver;
 
+  const becakAvatar = (
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-yellow-soft text-amber-700">
+      <Bike className="h-6 w-6" />
+    </span>
+  );
+
   return (
-    <div className="bg-gray-50 min-h-screen">
-      <div className="max-w-5xl mx-auto px-4 py-6 md:py-10">
-        <div className="flex items-start justify-between gap-3 mb-4">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-5xl px-4 py-6 md:py-10">
+        <div className="mb-5 flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs text-gray-500">{booking.order_number}</p>
-            <h1 className="text-2xl font-bold text-gray-900">{booking.status_label}</h1>
+            <p className="font-mono text-xs text-muted-foreground">{booking.order_number}</p>
+            <h1 className="mt-0.5 text-3xl font-extrabold">{booking.status_label}</h1>
           </div>
-          <button
-            onClick={copyLink}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border border-gray-300 bg-white hover:bg-gray-50"
-          >
-            <Copy className="w-3.5 h-3.5" /> {copied ? 'Tersalin' : 'Salin link'}
-          </button>
+          <Button variant="outline" size="sm" className="rounded-full" onClick={copyLink}>
+            {copied ? <Check /> : <Copy />}
+            {copied ? 'Tersalin' : 'Salin link'}
+          </Button>
         </div>
 
         {/* Progres */}
         {booking.status !== 'cancelled' && (
-          <ol className="grid grid-cols-4 gap-1 mb-5" aria-label="Progres booking">
+          <ol className="mb-6 grid grid-cols-4 gap-2" aria-label="Progres booking">
             {STEPS.map((s, i) => (
-              <li key={s.key} className="flex flex-col gap-1.5">
-                <span className={`h-1.5 rounded-full ${i <= stepIndex ? 'bg-green-600' : 'bg-gray-200'}`} />
-                <span className={`text-[11px] sm:text-xs ${i <= stepIndex ? 'text-green-800 font-medium' : 'text-gray-400'}`}>
+              <li key={s.key} className="flex flex-col gap-2">
+                <span className={cn('h-1.5 rounded-full transition-colors', i <= stepIndex ? 'bg-primary' : 'bg-border')} />
+                <span className={cn('text-[11px] sm:text-xs', i <= stepIndex ? 'font-bold text-primary' : 'text-muted-foreground')}>
                   {s.key === 'pending' && booking.becak_code ? (driver ? 'Menunggu driver' : 'Tercatat') : s.label}
                 </span>
               </li>
@@ -182,15 +232,11 @@ const BookingStatusPage: React.FC = () => {
           </ol>
         )}
 
-        {error && (
-          <div className="mb-4 flex items-start gap-2 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800">
-            <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> {error}
-          </div>
-        )}
+        {error && <InlineAlert tone="error" className="mb-4">{error}</InlineAlert>}
 
-        <div className="grid md:grid-cols-5 gap-5">
+        <div className="grid gap-5 md:grid-cols-5">
           <div className="md:col-span-3">
-            <div className="relative isolate h-64 md:h-[460px] rounded-xl overflow-hidden shadow border border-gray-200 bg-gray-100">
+            <div className="relative isolate h-64 overflow-hidden rounded-2xl border bg-muted shadow-soft md:h-[460px]">
               <MapContainer center={mapPoints[0] || DEFAULT_CENTER} zoom={15} zoomSnap={0.5} className="h-full w-full" scrollWheelZoom>
                 <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
                 {booking.status !== 'cancelled' && (
@@ -212,15 +258,15 @@ const BookingStatusPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="md:col-span-2 space-y-4">
+          <div className="space-y-4 md:col-span-2">
             {/* Kartu status */}
             {isActive && !driver && booking.becak_code && (
-              <div className="bg-white rounded-xl shadow border border-gray-200 p-4">
+              <Card className="p-5">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-amber-100 text-xl">🛺</span>
+                  {becakAvatar}
                   <div>
-                    <p className="font-semibold text-gray-900">Becak {booking.becak_code}</p>
-                    <p className="text-sm text-gray-500">
+                    <p className="font-bold">Becak {booking.becak_code}</p>
+                    <p className="text-sm text-muted-foreground">
                       {booking.status === 'pending'
                         ? 'Pesanan sudah tercatat'
                         : booking.status === 'accepted'
@@ -229,159 +275,138 @@ const BookingStatusPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <p className="mt-3 text-sm text-gray-700">
-                  Tunjukkan halaman ini ke pengemudi becak. Bayar <span className="font-semibold">{formatRupiah(booking.price)}</span> langsung ke pengemudi setelah sampai.
+                <p className="mt-4 rounded-lg bg-muted/60 p-3 text-sm">
+                  Tunjukkan halaman ini ke pengemudi becak. Bayar <span className="font-bold">{formatRupiah(booking.price)}</span> langsung ke pengemudi setelah sampai.
                 </p>
-              </div>
+              </Card>
             )}
 
             {booking.status === 'pending' && !driver && !booking.becak_code && (
-              <div className="bg-white rounded-xl shadow border border-gray-200 p-4">
+              <Card className="p-5">
                 <div className="flex items-center gap-3">
-                  <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-green-50">
+                  <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-secondary">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-200 opacity-60" />
-                    <Search className="relative w-5 h-5 text-green-700" />
+                    <Search className="relative h-5 w-5 text-primary" />
                   </span>
                   <div>
-                    <p className="font-semibold text-gray-900">Mencari becak terdekat…</p>
-                    {countdown && <p className="text-sm text-gray-500">Batas menunggu {countdown}</p>}
+                    <p className="font-bold">Mencari becak terdekat…</p>
+                    {countdown && <p className="tabular text-sm text-muted-foreground">Batas menunggu {countdown}</p>}
                   </div>
                 </div>
-                <p className="mt-3 text-xs text-gray-500">Halaman ini diperbarui otomatis. Biarkan tetap terbuka.</p>
-              </div>
+                <p className="mt-4 text-xs text-muted-foreground">Halaman ini diperbarui otomatis. Biarkan tetap terbuka.</p>
+              </Card>
             )}
 
             {driver && booking.status !== 'cancelled' && (
-              <div className="bg-white rounded-xl shadow border border-gray-200 p-4">
+              <Card className="p-5">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-amber-100 text-xl">🛺</span>
+                  {becakAvatar}
                   <div className="min-w-0">
-                    <p className="font-semibold text-gray-900 truncate">{driver.name}</p>
-                    <p className="text-sm text-gray-500">
+                    <p className="truncate font-bold">{driver.name}</p>
+                    <p className="text-sm text-muted-foreground">
                       {driver.vehicle_number || '-'} · {VEHICLE_LABELS[driver.vehicle_type] || driver.vehicle_type}
                     </p>
                   </div>
                 </div>
                 {booking.status === 'pending' && (
-                  <p className="mt-3 flex items-center gap-1.5 text-sm text-amber-800">
-                    <Loader2 className="w-4 h-4 animate-spin" /> Pesanan sudah dikirim ke driver, menunggu konfirmasi
+                  <p className="mt-4 flex items-center gap-2 rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> Pesanan sudah dikirim ke driver, menunggu konfirmasi
                   </p>
                 )}
                 {booking.status === 'accepted' && (
-                  <p className="mt-3 flex items-center gap-1.5 text-sm text-green-800">
-                    <Navigation className="w-4 h-4" />
+                  <p className="mt-4 flex items-center gap-2 rounded-lg bg-secondary p-3 text-sm font-medium text-primary">
+                    <Navigation className="h-4 w-4 shrink-0" />
                     {driver.eta_min != null
                       ? `Tiba ±${driver.eta_min} menit (${driver.distance_to_pickup_km?.toLocaleString('id-ID')} km)`
                       : 'Driver sedang menuju lokasi jemput'}
                   </p>
                 )}
                 {booking.status === 'picked_up' && (
-                  <p className="mt-3 flex items-center gap-1.5 text-sm text-green-800">
-                    <Bike className="w-4 h-4" /> Dalam perjalanan ke tujuan
+                  <p className="mt-4 flex items-center gap-2 rounded-lg bg-secondary p-3 text-sm font-medium text-primary">
+                    <Bike className="h-4 w-4 shrink-0" /> Dalam perjalanan ke tujuan
                   </p>
                 )}
                 {booking.status !== 'completed' && driver.phone && (
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <a
-                      href={`tel:${driver.phone}`}
-                      className="inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                    >
-                      <Phone className="w-4 h-4" /> Telepon
-                    </a>
-                    <a
-                      href={`https://wa.me/${toWaNumber(driver.phone)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium text-white"
-                      style={{ backgroundColor: '#16A34A' }}
-                    >
-                      <MessageCircle className="w-4 h-4" /> WhatsApp
-                    </a>
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    <Button asChild variant="outline">
+                      <a href={`tel:${driver.phone}`}>
+                        <Phone /> Telepon
+                      </a>
+                    </Button>
+                    <Button asChild className="bg-[#16A34A] hover:bg-[#15803d]">
+                      <a href={`https://wa.me/${toWaNumber(driver.phone)}`} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle /> WhatsApp
+                      </a>
+                    </Button>
                   </div>
                 )}
-              </div>
+              </Card>
             )}
 
             {booking.status === 'completed' && (
-              <div className="bg-green-50 rounded-xl border border-green-200 p-4">
-                <p className="flex items-center gap-2 font-semibold text-green-900">
-                  <CheckCircle2 className="w-5 h-5" /> Perjalanan selesai {formatTime(booking.completed_at)}
-                </p>
-                <p className="mt-1 text-sm text-green-900">
+              <InlineAlert tone="success" icon={<CheckCircle2 className="h-5 w-5 text-green-600" />}>
+                <p className="font-bold">Perjalanan selesai {formatTime(booking.completed_at)}</p>
+                <p className="mt-0.5 font-normal">
                   Silakan bayar <span className="font-bold">{formatRupiah(booking.price)}</span> ke driver (tunai / QRIS). Terima kasih!
                 </p>
-              </div>
+              </InlineAlert>
             )}
 
             {booking.status === 'cancelled' && (
-              <div className="bg-red-50 rounded-xl border border-red-200 p-4">
-                <p className="flex items-center gap-2 font-semibold text-red-900">
-                  <XCircle className="w-5 h-5" /> Booking dibatalkan
-                </p>
-                {booking.cancel_reason && <p className="mt-1 text-sm text-red-800">{booking.cancel_reason}</p>}
-              </div>
+              <InlineAlert tone="error" icon={<XCircle className="h-5 w-5 text-red-600" />}>
+                <p className="font-bold">Booking dibatalkan</p>
+                {booking.cancel_reason && <p className="mt-0.5 font-normal">{booking.cancel_reason}</p>}
+              </InlineAlert>
             )}
 
             {/* Rincian */}
-            <div className="bg-white rounded-xl shadow border border-gray-200 p-4 space-y-3">
-              <div className="flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-green-700 flex-shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs text-gray-500">Jemput</p>
-                  <p className="text-sm font-medium text-gray-900">{booking.pickup.name}</p>
+            <Card className="p-5">
+              <div className="relative space-y-4 pl-7">
+                <span className="absolute bottom-3 left-[9px] top-3 border-l-2 border-dashed border-border" aria-hidden />
+                <div className="relative">
+                  <MapPin className="absolute -left-7 top-0.5 h-5 w-5 rounded-full bg-card text-primary" />
+                  <p className="text-xs font-medium text-muted-foreground">Jemput</p>
+                  <p className="text-sm font-semibold">{booking.pickup.name}</p>
+                </div>
+                <div className="relative">
+                  <Flag className="absolute -left-7 top-0.5 h-5 w-5 bg-card text-red-600" />
+                  <p className="text-xs font-medium text-muted-foreground">Tujuan</p>
+                  <p className="text-sm font-semibold">{booking.drop.name}</p>
                 </div>
               </div>
-              <div className="flex items-start gap-3">
-                <Flag className="w-5 h-5 text-red-600 flex-shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs text-gray-500">Tujuan</p>
-                  <p className="text-sm font-medium text-gray-900">{booking.drop.name}</p>
-                </div>
+              <div className="mt-4 flex items-center justify-between border-t pt-4">
+                <span className="tabular text-sm text-muted-foreground">{booking.distance_km.toLocaleString('id-ID')} km</span>
+                <span className="tabular text-xl font-extrabold">{formatRupiah(booking.price)}</span>
               </div>
-              <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                <span className="text-sm text-gray-600">{booking.distance_km.toLocaleString('id-ID')} km</span>
-                <span className="text-lg font-bold text-gray-900">{formatRupiah(booking.price)}</span>
-              </div>
-            </div>
+            </Card>
 
             {booking.can_cancel &&
               (confirmCancel ? (
-                <div className="bg-white rounded-xl border border-red-200 p-4">
-                  <p className="text-sm text-gray-800 mb-3">Yakin ingin membatalkan booking ini?</p>
+                <Card className="border-red-200 p-4">
+                  <p className="mb-3 text-sm font-medium">Yakin ingin membatalkan booking ini?</p>
                   <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={() => setConfirmCancel(false)}
-                      disabled={cancelling}
-                      className="py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                    >
+                    <Button variant="outline" onClick={() => setConfirmCancel(false)} disabled={cancelling}>
                       Tidak
-                    </button>
-                    <button
-                      onClick={handleCancel}
-                      disabled={cancelling}
-                      className="py-2 rounded-lg bg-red-600 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-                    >
+                    </Button>
+                    <Button variant="destructive" onClick={handleCancel} loading={cancelling}>
                       {cancelling ? 'Membatalkan…' : 'Ya, batalkan'}
-                    </button>
+                    </Button>
                   </div>
-                </div>
+                </Card>
               ) : (
-                <button
+                <Button
+                  variant="outline"
+                  className="w-full border-red-200 text-red-700 hover:bg-red-50"
                   onClick={() => setConfirmCancel(true)}
-                  className="w-full py-2.5 rounded-lg border border-red-300 text-sm font-medium text-red-700 bg-white hover:bg-red-50"
                 >
                   Batalkan booking
-                </button>
+                </Button>
               ))}
 
             {!isActive && (
-              <Link
-                to="/booking"
-                className="block w-full py-3 rounded-xl text-center text-white font-semibold"
-                style={{ backgroundColor: themeColor }}
-              >
-                Pesan lagi
-              </Link>
+              <Button asChild size="lg" className="w-full">
+                <Link to="/booking">Pesan lagi</Link>
+              </Button>
             )}
           </div>
         </div>

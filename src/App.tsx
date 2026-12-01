@@ -13,6 +13,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import NotFound from './pages/NotFound';
+import AppLoading from './components/common/AppLoading';
 import BookingPage from './pages/BookingPage';
 import BookingStatusPage from './pages/BookingStatusPage';
 
@@ -28,14 +29,8 @@ const AppContent: React.FC = () => {
 
   // Show loading while checking authentication
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Memuat aplikasi...</p>
-        </div>
-      </div>
-    );
+    return <AppLoading />;
+
   }
 
   return (
@@ -45,14 +40,18 @@ const AppContent: React.FC = () => {
         toastOptions={{
           duration: 4000,
           style: {
-            background: '#363636',
+            background: '#022c22',
             color: '#fff',
+            borderRadius: '12px',
+            fontSize: '14px',
+            fontWeight: 500,
+            padding: '10px 14px',
           },
           success: {
             duration: 3000,
             iconTheme: {
-              primary: '#10B981',
-              secondary: '#fff',
+              primary: '#facc15',
+              secondary: '#022c22',
             },
           },
           error: {

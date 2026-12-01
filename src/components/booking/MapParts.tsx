@@ -17,7 +17,7 @@ const pinIcon = (color: string, label: string) =>
         <path d="M16 0C7.2 0 0 7.2 0 16c0 12 16 26 16 26s16-14 16-26C32 7.2 24.8 0 16 0z" fill="${color}"/>
         <circle cx="16" cy="16" r="10" fill="#fff"/>
       </svg>
-      <span style="position:absolute;top:7px;left:0;width:32px;text-align:center;font:700 12px/18px system-ui,sans-serif;color:${color}">${label}</span>
+      <span style="position:absolute;top:7px;left:0;width:32px;text-align:center;font:800 12px/18px 'Plus Jakarta Sans Variable',system-ui,sans-serif;color:${color}">${label}</span>
     </div>`,
     iconSize: [32, 42],
     iconAnchor: [16, 42],
@@ -30,7 +30,7 @@ export const placeIcon = pinIcon('#2563EB', '•');
 
 export const driverIcon = L.divIcon({
   className: '',
-  html: `<div style="width:36px;height:36px;border-radius:50%;background:#F59E0B;border:3px solid #fff;
+  html: `<div style="width:36px;height:36px;border-radius:50%;background:#facc15;border:3px solid #fff;
     box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:18px">🛺</div>`,
   iconSize: [36, 36],
   iconAnchor: [18, 18],

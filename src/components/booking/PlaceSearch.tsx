@@ -54,14 +54,14 @@ const PlaceSearch: React.FC<PlaceSearchProps> = ({ placeholder = 'Cari tempat at
   return (
     <div className="relative">
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <input
           type="text"
           value={query}
           autoFocus={autoFocus}
           onChange={e => setQuery(e.target.value)}
           placeholder={placeholder}
-          className="w-full pl-9 pr-9 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent"
+          className="h-11 w-full rounded-lg border border-input bg-card pl-9 pr-9 text-sm shadow-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         {loading ? (
           <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 animate-spin" />
@@ -78,7 +78,7 @@ const PlaceSearch: React.FC<PlaceSearchProps> = ({ placeholder = 'Cari tempat at
       </div>
 
       {(results.length > 0 || (searched && !loading) || warning) && query.trim().length >= 2 && (
-        <div className="absolute z-[1000] mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-72 overflow-y-auto">
+        <div className="absolute z-[1000] mt-1.5 w-full max-h-72 overflow-y-auto rounded-xl border bg-popover p-1 shadow-xl">
           {results.map((p, i) => (
             <button
               key={`${p.name}-${p.lat}-${p.lng}-${i}`}
@@ -88,7 +88,7 @@ const PlaceSearch: React.FC<PlaceSearchProps> = ({ placeholder = 'Cari tempat at
                 setQuery('');
                 setResults([]);
               }}
-              className="w-full flex items-start gap-3 px-3 py-2.5 text-left hover:bg-green-50 border-b border-gray-100 last:border-0"
+              className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-secondary"
             >
               {p.type === 'destination' ? (
                 <Star className="w-4 h-4 mt-0.5 text-amber-500 flex-shrink-0" fill="currentColor" />
@@ -96,15 +96,15 @@ const PlaceSearch: React.FC<PlaceSearchProps> = ({ placeholder = 'Cari tempat at
                 <MapPin className="w-4 h-4 mt-0.5 text-gray-400 flex-shrink-0" />
               )}
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-gray-900 truncate">{p.name}</span>
-                {p.address && <span className="block text-xs text-gray-500 truncate">{p.address}</span>}
+                <span className="block truncate text-sm font-semibold">{p.name}</span>
+                {p.address && <span className="block truncate text-xs text-muted-foreground">{p.address}</span>}
               </span>
             </button>
           ))}
           {searched && !loading && results.length === 0 && (
-            <p className="px-3 py-3 text-sm text-gray-500">Tidak ditemukan. Coba kata lain atau pilih lewat peta.</p>
+            <p className="px-3 py-3 text-sm text-muted-foreground">Tidak ditemukan. Coba kata lain atau pilih lewat peta.</p>
           )}
-          {warning && <p className="px-3 py-2 text-xs text-amber-700 bg-amber-50">{warning}</p>}
+          {warning && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{warning}</p>}
         </div>
       )}
     </div>

@@ -73,6 +73,10 @@ export default {
         shimmer: {
           '100%': { transform: 'translateX(100%)' },
         },
+        loadbar: {
+          from: { transform: 'translateX(-100%)' },
+          to: { transform: 'translateX(300%)' },
+        },
         'fade-up': {
           from: { opacity: '0', transform: 'translateY(8px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
@@ -80,6 +84,7 @@ export default {
       },
       animation: {
         shimmer: 'shimmer 1.6s infinite',
+        loadbar: 'loadbar 1.2s ease-in-out infinite',
         'fade-up': 'fade-up 0.5s ease-out both',
       },
     },

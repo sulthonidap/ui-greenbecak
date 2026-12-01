@@ -3,9 +3,15 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import L from 'leaflet';
 import {
-  MapPin, Flag, Crosshair, Hand, Loader2, Building2, Star, Clock, Route, AlertCircle, ChevronRight, Pencil,
+  MapPin, Flag, Crosshair, Hand, Loader2, Building2, Star, Clock, Route, ChevronRight, Pencil,
   Bike, CheckCircle2,
 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input, Label } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState, ErrorState, InlineAlert } from '@/components/common/States';
+import { cn } from '@/lib/utils';
 import PlaceSearch from '../components/booking/PlaceSearch';
 import {
   DEFAULT_CENTER, TILE_URL, TILE_ATTRIBUTION, pickupIcon, dropIcon, MapClickHandler, FitBounds, RouteLine,
@@ -265,32 +271,61 @@ const BookingPage: React.FC = () => {
   // ---------- Render ----------
   if (configError) {
     return (
-      <div className="max-w-lg mx-auto px-4 py-16 text-center">
-        <AlertCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
-        <p className="text-gray-700 mb-4">{configError}</p>
-        <button onClick={loadConfig} className="px-4 py-2 rounded-lg text-white" style={{ backgroundColor: themeColor }}>
-          Coba lagi
-        </button>
+      <div className="mx-auto max-w-lg px-4 py-16">
+        <ErrorState title="Halaman booking gagal dimuat" message={configError} onRetry={loadConfig} />
       </div>
     );
   }
 
   if (!config) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <Loader2 className="w-8 h-8 animate-spin" style={{ color: themeColor }} />
+      <div className="min-h-screen">
+        <div className="mx-auto max-w-6xl px-4 py-6 md:py-10" role="status" aria-label="Memuat halaman booking">
+          <Skeleton className="h-9 w-56" />
+          <Skeleton className="mt-2 h-4 w-96 max-w-full" />
+          <div className="mt-6 grid gap-5 md:grid-cols-5">
+            <Skeleton className="h-72 rounded-2xl md:col-span-3 md:h-[560px]" />
+            <div className="space-y-4 md:col-span-2">
+              <Card className="space-y-5 p-5">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="space-y-2">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-11 w-full rounded-lg" />
+                  </div>
+                ))}
+              </Card>
+              <Card className="space-y-2 p-5">
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-11 w-full rounded-lg" />
+              </Card>
+              <Skeleton className="h-12 w-full rounded-xl" />
+            </div>
+          </div>
+          <span className="sr-only">Memuat…</span>
+        </div>
       </div>
     );
   }
 
   if (config.rates.length === 0) {
     return (
-      <div className="max-w-lg mx-auto px-4 py-16 text-center">
-        <p className="text-gray-700 mb-4">Layanan booking belum tersedia saat ini.</p>
-        <Link to="/pesan" className="text-green-700 underline">Pesan langsung di becak</Link>
+      <div className="mx-auto max-w-lg px-4 py-16">
+        <Card>
+          <EmptyState
+            icon={<Bike />}
+            title="Layanan booking belum tersedia saat ini."
+            action={
+              <Button asChild variant="outline">
+                <Link to="/pesan">Pesan langsung di becak</Link>
+              </Button>
+            }
+          />
+        </Card>
       </div>
     );
   }
+
+  const fieldLabel = 'mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground';
 
   const renderField = (field: Field) => {
     const point = field === 'pickup' ? pickup : drop;
@@ -300,9 +335,7 @@ const BookingPage: React.FC = () => {
 
     return (
       <div className="relative">
-        <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
-          {isPickup ? 'Titik jemput' : 'Tujuan'}
-        </label>
+        <label className={fieldLabel}>{isPickup ? 'Titik jemput' : 'Tujuan'}</label>
 
         {editing === field ? (
           <div className="space-y-2">
@@ -314,53 +347,65 @@ const BookingPage: React.FC = () => {
               onCancel={() => setEditing(null)}
             />
             <div className="flex flex-wrap gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-full"
                 onClick={() => useMyLocation(field)}
                 disabled={locating}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50"
               >
-                {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Crosshair className="w-3.5 h-3.5" />}
+                {locating ? <Loader2 className="animate-spin" /> : <Crosshair />}
                 Lokasi saya
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-full"
                 onClick={() => {
                   setPinMode(field);
                   setEditing(null);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border border-gray-300 bg-white hover:bg-gray-50"
               >
-                <Hand className="w-3.5 h-3.5" />
+                <Hand />
                 Pilih di peta
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
           <button
             type="button"
             onClick={() => setEditing(field)}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border text-left transition-colors ${
-              pinMode === field ? 'border-green-600 ring-2 ring-green-600/30 bg-green-50' : 'border-gray-300 bg-white hover:bg-gray-50'
-            }`}
+            className={cn(
+              'flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              pinMode === field ? 'border-primary bg-secondary ring-2 ring-primary/20' : 'border-input bg-card hover:bg-muted/50'
+            )}
           >
-            <Icon className={`w-5 h-5 flex-shrink-0 ${isPickup ? 'text-green-700' : 'text-red-600'}`} />
+            <span
+              className={cn(
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+                isPickup ? 'bg-secondary text-primary' : 'bg-red-50 text-red-600'
+              )}
+            >
+              <Icon className="h-4 w-4" />
+            </span>
             <span className="min-w-0 flex-1">
               {pinMode === field ? (
-                <span className="block text-sm text-green-800 font-medium">Ketuk peta untuk memilih titik…</span>
+                <span className="block text-sm font-semibold text-primary">Ketuk peta untuk memilih titik…</span>
               ) : point ? (
                 <>
-                  <span className="block text-sm font-medium text-gray-900 truncate">
-                    {lockedToHotel && <Building2 className="inline w-3.5 h-3.5 mr-1 -mt-0.5 text-green-700" />}
+                  <span className="block truncate text-sm font-semibold">
+                    {lockedToHotel && <Building2 className="-mt-0.5 mr-1 inline h-3.5 w-3.5 text-primary" />}
                     {point.name}
                   </span>
-                  {point.address && <span className="block text-xs text-gray-500 truncate">{point.address}</span>}
+                  {point.address && <span className="block truncate text-xs text-muted-foreground">{point.address}</span>}
                 </>
               ) : (
-                <span className="block text-sm text-gray-400">{isPickup ? 'Pilih lokasi jemput' : 'Mau ke mana?'}</span>
+                <span className="block text-sm text-muted-foreground">{isPickup ? 'Pilih lokasi jemput' : 'Mau ke mana?'}</span>
               )}
             </span>
-            <Pencil className="w-4 h-4 text-gray-400 flex-shrink-0" />
+            <Pencil className="h-4 w-4 shrink-0 text-muted-foreground" />
           </button>
         )}
       </div>
@@ -368,11 +413,11 @@ const BookingPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-gray-50 min-h-screen">
-      <div className="max-w-6xl mx-auto px-4 py-6 md:py-10">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
         <div className="mb-5">
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Booking Becak</h1>
-          <p className="text-gray-600 mt-1 text-sm md:text-base">
+          <h1 className="text-3xl font-extrabold">Booking Becak</h1>
+          <p className="mt-1 text-sm text-muted-foreground md:text-base">
             {requireCode
               ? 'Masukkan kode becak, pilih tujuan, dan harga dihitung per km sesuai rute.'
               : 'Pilih titik jemput dan tujuan, becak terdekat akan datang menjemputmu.'}
@@ -380,30 +425,31 @@ const BookingPage: React.FC = () => {
         </div>
 
         {hotel && (
-          <div className="mb-4 flex items-center gap-3 p-3 rounded-lg bg-green-50 border border-green-200">
-            <Building2 className="w-5 h-5 text-green-700 flex-shrink-0" />
-            <p className="text-sm text-green-900">
-              Dijemput dari <span className="font-semibold">{hotel.name}</span>
-            </p>
-          </div>
+          <InlineAlert tone="success" icon={<Building2 className="h-5 w-5 text-green-700" />} className="mb-4">
+            Dijemput dari <span className="font-bold">{hotel.name}</span>
+          </InlineAlert>
         )}
 
         {activeBooking && (
           <Link
             to={`/booking/status/${activeBooking.token}`}
-            className="mb-4 flex items-center justify-between gap-3 p-3 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100"
+            className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 transition-colors hover:bg-amber-100"
           >
-            <span className="text-sm text-amber-900">
-              Kamu punya booking aktif: <span className="font-semibold">{activeBooking.booking.status_label}</span>
+            <span className="flex items-center gap-2 text-sm text-amber-900">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-500" />
+              </span>
+              Kamu punya booking aktif: <span className="font-bold">{activeBooking.booking.status_label}</span>
             </span>
-            <ChevronRight className="w-4 h-4 text-amber-700" />
+            <ChevronRight className="h-4 w-4 text-amber-700" />
           </Link>
         )}
 
-        <div className="grid md:grid-cols-5 gap-5">
+        <div className="grid gap-5 md:grid-cols-5">
           {/* Peta */}
-          <div className="md:col-span-3 md:order-1">
-            <div className="relative isolate h-72 md:h-[560px] rounded-xl overflow-hidden shadow border border-gray-200 bg-gray-100">
+          <div className="md:order-1 md:col-span-3">
+            <div className="relative isolate h-72 overflow-hidden rounded-2xl border bg-muted shadow-soft md:sticky md:top-24 md:h-[560px]">
               <MapContainer center={DEFAULT_CENTER} zoom={14} zoomSnap={0.5} className="h-full w-full" scrollWheelZoom>
                 <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
                 <MapClickHandler
@@ -452,53 +498,51 @@ const BookingPage: React.FC = () => {
               </MapContainer>
 
               {pinMode && (
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[500] flex items-center gap-2 px-4 py-2 rounded-full bg-gray-900/90 text-white text-sm shadow-lg">
-                  <Hand className="w-4 h-4" />
+                <div className="absolute left-1/2 top-3 z-[500] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-brand-deep/95 px-4 py-2 text-sm text-white shadow-lg">
+                  <Hand className="h-4 w-4 text-brand-yellow" />
                   Ketuk peta untuk {pinMode === 'pickup' ? 'titik jemput' : 'tujuan'}
-                  <button type="button" onClick={() => setPinMode(null)} className="ml-1 underline text-white/80">
+                  <button type="button" onClick={() => setPinMode(null)} className="ml-1 font-semibold text-white/80 underline">
                     Batal
                   </button>
                 </div>
               )}
             </div>
-            <p className="mt-2 text-xs text-gray-500">Pin bisa digeser untuk menyesuaikan titik.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Pin bisa digeser untuk menyesuaikan titik.</p>
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="md:col-span-2 md:order-2 space-y-4">
-            <div className="bg-white rounded-xl shadow border border-gray-200 p-4 space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4 md:order-2 md:col-span-2">
+            <Card className="space-y-5 p-5">
               <div>
-                <label htmlFor="bk-code" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
-                  Kode becak {!requireCode && <span className="normal-case font-normal text-gray-400">(opsional)</span>}
+                <label htmlFor="bk-code" className={fieldLabel}>
+                  Kode becak {!requireCode && <span className="font-medium normal-case text-muted-foreground/70">(opsional)</span>}
                 </label>
                 <div className="relative">
-                  <Bike className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input
+                  <Bike className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
                     id="bk-code"
                     value={becakCode}
                     onChange={e => setBecakCode(e.target.value.toUpperCase())}
                     autoCapitalize="characters"
                     autoComplete="off"
                     placeholder="Mis. BL001"
-                    className={`w-full pl-10 pr-10 py-2.5 border rounded-lg text-sm font-medium tracking-wide focus:outline-none focus:ring-2 focus:border-transparent ${
-                      codeStatus === 'found'
-                        ? 'border-green-500 bg-green-50 focus:ring-green-600'
-                        : codeStatus === 'not_found'
-                          ? 'border-amber-400 bg-amber-50 focus:ring-amber-400'
-                          : 'border-gray-300 focus:ring-green-600'
-                    }`}
+                    className={cn(
+                      'h-11 pl-10 pr-10 font-semibold tracking-wide',
+                      codeStatus === 'found' && 'border-green-500 bg-green-50/60',
+                      codeStatus === 'not_found' && 'border-amber-400 bg-amber-50/60'
+                    )}
                   />
-                  {codeStatus === 'checking' && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 animate-spin" />}
-                  {codeStatus === 'found' && <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-green-600" />}
+                  {codeStatus === 'checking' && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
+                  {codeStatus === 'found' && <CheckCircle2 className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-green-600" />}
                 </div>
                 {codeStatus === 'found' ? (
-                  <p className="mt-1 text-xs text-green-800">Becak milik <span className="font-semibold">{codeDriverName}</span> — pesanan langsung dikirim ke driver ini.</p>
+                  <p className="mt-1.5 text-xs text-green-800">Becak milik <span className="font-bold">{codeDriverName}</span> — pesanan langsung dikirim ke driver ini.</p>
                 ) : codeStatus === 'not_found' ? (
-                  <p className="mt-1 text-xs text-amber-800">
-                    Kode ini belum terdaftar di sistem. Pesanan tetap dicatat untuk becak <span className="font-semibold">{becakCode.trim()}</span>, pilih jenis kendaraannya di bawah.
+                  <p className="mt-1.5 text-xs text-amber-800">
+                    Kode ini belum terdaftar di sistem. Pesanan tetap dicatat untuk becak <span className="font-bold">{becakCode.trim()}</span>, pilih jenis kendaraannya di bawah.
                   </p>
                 ) : (
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1.5 text-xs text-muted-foreground">
                     {requireCode ? 'Lihat kode pada stiker QR di becak.' : 'Kosongkan untuk dicarikan becak terdekat.'}
                   </p>
                 )}
@@ -509,16 +553,16 @@ const BookingPage: React.FC = () => {
 
               {!drop && editing !== 'drop' && config.destinations.length > 0 && (
                 <div>
-                  <p className="text-xs text-gray-500 mb-2">Tujuan populer</p>
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">Tujuan populer</p>
                   <div className="flex flex-wrap gap-2">
                     {config.destinations.slice(0, 8).map(d => (
                       <button
                         key={d.id}
                         type="button"
                         onClick={() => selectPlace('drop', { name: d.name, address: d.address, lat: d.latitude, lng: d.longitude, type: 'destination' })}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full bg-gray-100 text-gray-700 hover:bg-green-50 hover:text-green-800"
+                        className="inline-flex items-center gap-1 rounded-full border bg-card px-3 py-1.5 text-xs font-medium transition-colors hover:border-green-300 hover:bg-secondary hover:text-primary"
                       >
-                        <Star className="w-3 h-3 text-amber-500" fill="currentColor" />
+                        <Star className="h-3 w-3 text-amber-500" fill="currentColor" />
                         {d.name}
                       </button>
                     ))}
@@ -529,114 +573,121 @@ const BookingPage: React.FC = () => {
               {/* Pilih kendaraan: saat kode belum terdaftar (jenisnya tidak diketahui) atau tanpa kode */}
               {config.rates.length > 1 && !usingCode && (unregisteredCode || !requireCode) && (
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Kendaraan</label>
+                  <label className={fieldLabel}>Kendaraan</label>
                   <div className="grid grid-cols-2 gap-2">
                     {config.rates.map(r => (
                       <button
                         key={r.id}
                         type="button"
                         onClick={() => setVehicleType(r.vehicle_type)}
-                        className={`px-3 py-2 rounded-lg border text-left ${
-                          vehicleType === r.vehicle_type ? 'border-green-600 bg-green-50 ring-1 ring-green-600' : 'border-gray-300 bg-white hover:bg-gray-50'
-                        }`}
+                        aria-pressed={vehicleType === r.vehicle_type}
+                        className={cn(
+                          'rounded-lg border-2 px-3 py-2 text-left transition-colors',
+                          vehicleType === r.vehicle_type ? 'border-primary bg-secondary' : 'border-border bg-card hover:bg-muted/50'
+                        )}
                       >
-                        <span className="block text-sm font-medium text-gray-900">{r.label}</span>
-                        <span className="block text-xs text-gray-500">{formatRupiah(r.per_km)}/km</span>
+                        <span className="block text-sm font-bold">{r.label}</span>
+                        <span className="block text-xs text-muted-foreground">{formatRupiah(r.per_km)}/km</span>
                       </button>
                     ))}
                   </div>
                 </div>
               )}
-            </div>
+            </Card>
 
             {/* Harga */}
             {!canQuote && pickup && drop && (
-              <div className="bg-white rounded-xl shadow border border-gray-200 p-4 text-sm text-gray-600">
+              <Card className="p-5 text-sm text-muted-foreground">
                 Masukkan kode becak untuk melihat harga.
-              </div>
+              </Card>
             )}
             {canQuote && (quoteLoading || quote || quoteError) && (
-              <div className="bg-white rounded-xl shadow border border-gray-200 p-4">
+              <Card className="overflow-hidden">
                 {quoteLoading ? (
-                  <div className="flex items-center gap-2 text-sm text-gray-500">
-                    <Loader2 className="w-4 h-4 animate-spin" /> Menghitung harga…
+                  <div className="p-5" role="status" aria-label="Menghitung harga">
+                    <div className="flex items-end justify-between">
+                      <div className="space-y-2">
+                        <Skeleton className="h-3 w-20" />
+                        <Skeleton className="h-8 w-32" />
+                      </div>
+                      <div className="space-y-2">
+                        <Skeleton className="ml-auto h-4 w-16" />
+                        <Skeleton className="ml-auto h-4 w-20" />
+                      </div>
+                    </div>
+                    <Skeleton className="mt-4 h-3 w-3/4" />
+                    <span className="sr-only">Menghitung harga…</span>
                   </div>
                 ) : quoteError ? (
-                  <div className="flex items-start gap-2 text-sm text-red-700">
-                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> {quoteError}
+                  <div className="p-4">
+                    <InlineAlert tone="error" className="border-0 bg-transparent p-0">{quoteError}</InlineAlert>
                   </div>
                 ) : quote ? (
                   <div>
-                    <div className="flex items-end justify-between gap-3">
+                    <div className="flex items-end justify-between gap-3 bg-secondary/60 p-5">
                       <div>
-                        <p className="text-xs text-gray-500">{quote.label}</p>
-                        <p className="text-2xl font-bold text-gray-900">{formatRupiah(quote.price)}</p>
+                        <p className="text-xs font-semibold text-primary">{quote.label}</p>
+                        <p className="tabular text-3xl font-extrabold">{formatRupiah(quote.price)}</p>
                       </div>
-                      <div className="text-right text-sm text-gray-600 space-y-0.5">
+                      <div className="space-y-0.5 text-right text-sm font-medium text-muted-foreground">
                         <p className="flex items-center justify-end gap-1">
-                          <Route className="w-4 h-4" /> {quote.distance_km.toLocaleString('id-ID')} km
+                          <Route className="h-4 w-4" /> {quote.distance_km.toLocaleString('id-ID')} km
                         </p>
                         <p className="flex items-center justify-end gap-1">
-                          <Clock className="w-4 h-4" /> ±{quote.duration_min} menit
+                          <Clock className="h-4 w-4" /> ±{quote.duration_min} menit
                         </p>
                       </div>
                     </div>
-                    <p className="mt-2 text-xs text-gray-500">
-                      {formatRupiah(quote.base_fare)} + {formatRupiah(quote.per_km)}/km · minimal {formatRupiah(quote.min_fare)}
-                      {quote.distance_source === 'estimate' && ' · jarak perkiraan'}
-                    </p>
-                    {quote.driver && (
-                      <p className="mt-2 text-xs text-gray-700">
-                        🛺 {quote.driver.name}{quote.driver.vehicle_number ? ` · ${quote.driver.vehicle_number}` : ''}
+                    <div className="space-y-1.5 p-5 pt-4 text-xs text-muted-foreground">
+                      <p>
+                        {formatRupiah(quote.base_fare)} + {formatRupiah(quote.per_km)}/km · minimal {formatRupiah(quote.min_fare)}
+                        {quote.distance_source === 'estimate' && ' · jarak perkiraan'}
                       </p>
-                    )}
-                    {quote.nearby_drivers > 0 && (
-                      <p className="mt-1 text-xs text-green-700">{quote.nearby_drivers} becak online di sekitar titik jemput</p>
-                    )}
-                    <p className="mt-1 text-xs text-gray-500">Bayar langsung ke driver setelah sampai (tunai / QRIS).</p>
+                      {quote.driver && (
+                        <p className="flex items-center gap-1.5 font-medium text-foreground">
+                          <Bike className="h-3.5 w-3.5 text-primary" />
+                          {quote.driver.name}{quote.driver.vehicle_number ? ` · ${quote.driver.vehicle_number}` : ''}
+                        </p>
+                      )}
+                      {quote.nearby_drivers > 0 && (
+                        <p className="font-medium text-green-700">{quote.nearby_drivers} becak online di sekitar titik jemput</p>
+                      )}
+                      <p>Bayar langsung ke driver setelah sampai (tunai / QRIS).</p>
+                    </div>
                   </div>
                 ) : null}
-              </div>
+              </Card>
             )}
 
             {/* Data penumpang */}
-            <div className="bg-white rounded-xl shadow border border-gray-200 p-4">
-              <label htmlFor="bk-name" className="block text-sm font-medium text-gray-700 mb-1">Nama</label>
-              <input
+            <Card className="p-5">
+              <Label htmlFor="bk-name" className="mb-1.5 block">Nama</Label>
+              <Input
                 id="bk-name"
                 value={name}
                 onChange={e => setName(e.target.value)}
                 maxLength={100}
                 autoComplete="name"
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent"
+                className="h-11"
                 placeholder="Nama kamu"
               />
-            </div>
+            </Card>
 
-            {submitError && (
-              <div className="flex items-start gap-2 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800">
-                <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> {submitError}
-              </div>
-            )}
+            {submitError && <InlineAlert tone="error">{submitError}</InlineAlert>}
 
-            <button
+            <Button
               type="submit"
+              size="xl"
+              className="w-full"
               disabled={submitting || quoteLoading || !quote}
-              className="w-full py-3.5 rounded-xl text-white font-semibold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
-              style={{ backgroundColor: themeColor }}
+              loading={submitting}
             >
-              {submitting ? (
-                <span className="inline-flex items-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Memesan…</span>
-              ) : quote ? (
-                `Pesan Becak · ${formatRupiah(quote.price)}`
-              ) : (
-                'Pesan Becak'
-              )}
-            </button>
+              {submitting ? 'Memesan…' : quote ? `Pesan Becak · ${formatRupiah(quote.price)}` : 'Pesan Becak'}
+            </Button>
 
-            <p className="text-center text-xs text-gray-500">
+            <p className="text-center text-xs text-muted-foreground">
               Sudah di dekat becak?{' '}
-              <Link to="/pesan" className="text-green-700 font-medium underline">Pesan langsung lewat QR</Link>
+              <Link to="/pesan" className="font-semibold text-primary underline-offset-2 hover:underline">Pesan langsung lewat QR</Link>
             </p>
           </form>
         </div>

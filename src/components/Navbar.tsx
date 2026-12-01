@@ -1,7 +1,17 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X, UserCircle } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Menu, LayoutDashboard, LogOut, LogIn } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { Logo } from '@/components/brand/Logo';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
+
+const LINKS = [
+  { to: '/', label: 'Beranda', end: true },
+  { to: '/pesan', label: 'Pesan', end: false },
+  { to: '/booking', label: 'Booking', end: false },
+];
 
 const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -14,123 +24,127 @@ const Navbar: React.FC = () => {
     setIsMenuOpen(false);
   };
 
+  const dashboardPath = userType === 'admin' ? '/admin' : '/driver';
+
+  const desktopLink = ({ isActive }: { isActive: boolean }) =>
+    cn(
+      'relative rounded-md px-3 py-2 text-sm font-semibold transition-colors',
+      isActive ? 'text-primary' : 'text-foreground/70 hover:text-foreground'
+    );
+
   return (
-    <nav className="sticky top-0 z-50 bg-white shadow-md backdrop-blur-sm bg-white/95">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex items-center">
-            <Link to="/" className="flex items-center">
-              <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: '#047857' }}>
-                <span className="text-white text-xl font-bold">BJ</span>
-              </div>
-              <span className="ml-2 text-xl font-semibold text-gray-900">BecakJogja</span>
-            </Link>
-          </div>
-          
-          <div className="hidden sm:flex sm:items-center sm:space-x-4">
-            <Link to="/" className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-[#047857] transition-colors">
-              Beranda
-            </Link>
-            <Link to="/pesan" className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-[#047857] transition-colors">
-              Pesan
-            </Link>
-            <Link to="/booking" className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-[#047857] transition-colors">
-              Booking
-            </Link>
+    <nav className="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <Link to="/" className="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="BecakJogja beranda">
+          <Logo />
+        </Link>
 
-            {isAuthenticated ? (
-              <>
-                <Link 
-                  to={userType === 'admin' ? '/admin' : '/driver'} 
-                  className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-[#047857] transition-colors"
-                >
-                  Dashboard
-                </Link>
-                <button 
-                  onClick={handleLogout}
-                  className="px-3 py-2 rounded-md text-sm font-medium text-white transition-colors"
-                  style={{ backgroundColor: '#047857' }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#065f46'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#047857'}
-                >
-                  Keluar
-                </button>
-              </>
-            ) : (
-              <Link to="/login" className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-[#047857] transition-colors">
+        <div className="hidden items-center gap-1 sm:flex">
+          {LINKS.map((l) => (
+            <NavLink key={l.to} to={l.to} end={l.end} className={desktopLink}>
+              {l.label}
+            </NavLink>
+          ))}
+
+          <span className="mx-2 h-5 w-px bg-border" aria-hidden />
+
+          {isAuthenticated ? (
+            <>
+              <NavLink to={dashboardPath} className={desktopLink}>
+                Dashboard
+              </NavLink>
+              <Button size="sm" variant="outline" onClick={handleLogout} className="ml-1">
+                <LogOut />
+                Keluar
+              </Button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" className={desktopLink}>
                 Login
-              </Link>
-            )}
-          </div>
-          
-          <div className="flex items-center sm:hidden">
-            <button 
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="p-2 rounded-md text-gray-700 hover:text-[#047857] focus:outline-none transition-colors"
-            >
-              {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
-          </div>
+              </NavLink>
+              <Button asChild size="sm" className="ml-1">
+                <Link to="/booking">Pesan Becak</Link>
+              </Button>
+            </>
+          )}
         </div>
+
+        <button
+          onClick={() => setIsMenuOpen(true)}
+          className="rounded-lg p-2 text-foreground transition-colors hover:bg-muted sm:hidden"
+          aria-label="Buka menu"
+        >
+          <Menu className="h-6 w-6" />
+        </button>
       </div>
-      
-      {/* Mobile menu */}
-      {isMenuOpen && (
-        <div className="sm:hidden">
-          <div className="px-2 pt-2 pb-3 space-y-1">
-            <Link 
-              to="/" 
-              className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-[#047857] transition-colors"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Beranda
-            </Link>
-            <Link 
-              to="/pesan" 
-              className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-[#047857] transition-colors"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Pesan
-            </Link>
-            <Link
-              to="/booking"
-              className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-[#047857] transition-colors"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Booking
-            </Link>
 
-            {isAuthenticated ? (
-              <>
-                <Link
-                  to={userType === 'admin' ? '/admin' : '/driver'}
-                  className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-[#047857] transition-colors"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  Dashboard
-                </Link>
-                <button 
-                  onClick={handleLogout}
-                  className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-white transition-colors"
-                  style={{ backgroundColor: '#047857' }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#065f46'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#047857'}
-                >
-                  Keluar
-                </button>
-              </>
-            ) : (
-              <Link 
-                to="/login" 
-                className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-[#047857] transition-colors"
+      {/* Mobile menu */}
+      <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+        <SheetContent side="right" className="bg-background p-0">
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <SheetDescription className="sr-only">Navigasi situs BecakJogja</SheetDescription>
+          <div className="flex h-16 items-center border-b px-5">
+            <Logo />
+          </div>
+          <div className="flex flex-1 flex-col gap-1 p-4">
+            {LINKS.map((l) => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                end={l.end}
                 onClick={() => setIsMenuOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    'rounded-lg px-4 py-3 text-base font-semibold transition-colors',
+                    isActive ? 'bg-secondary text-primary' : 'text-foreground hover:bg-muted'
+                  )
+                }
               >
-                Login
-              </Link>
+                {l.label}
+              </NavLink>
+            ))}
+
+            {isAuthenticated && (
+              <NavLink
+                to={dashboardPath}
+                onClick={() => setIsMenuOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center gap-2 rounded-lg px-4 py-3 text-base font-semibold transition-colors',
+                    isActive ? 'bg-secondary text-primary' : 'text-foreground hover:bg-muted'
+                  )
+                }
+              >
+                <LayoutDashboard className="h-5 w-5" />
+                Dashboard
+              </NavLink>
             )}
           </div>
-        </div>
-      )}
+          <div className="space-y-2 border-t p-4">
+            {isAuthenticated ? (
+              <Button variant="outline" size="lg" className="w-full" onClick={handleLogout}>
+                <LogOut />
+                Keluar
+              </Button>
+            ) : (
+              <>
+                <Button asChild size="lg" className="w-full">
+                  <Link to="/booking" onClick={() => setIsMenuOpen(false)}>
+                    Pesan Becak
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="lg" className="w-full">
+                  <Link to="/login" onClick={() => setIsMenuOpen(false)}>
+                    <LogIn />
+                    Login
+                  </Link>
+                </Button>
+              </>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </nav>
   );
 };
