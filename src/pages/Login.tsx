@@ -83,7 +83,7 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-stretch">
+    <div className="flex min-h-screen items-stretch">
       {/* Panel gambar (desktop) */}
       <div className="relative hidden w-[46%] overflow-hidden bg-brand-deep lg:block">
         <img src="/image/hero.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
