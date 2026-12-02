@@ -50,15 +50,49 @@ interface User {
   };
 }
 
-type QRMode = 'langsung' | 'booking';
+type QRMode = 'pilih' | 'langsung' | 'booking';
 
-const QR_MODES: Record<QRMode, { path: string; label: string; badge: string; tagline: string; file: string }> = {
+type QRModeInfo = {
+  path: string;
+  label: string;
+  badge: string;
+  tagline: string;
+  file: string;
+  /** Warna label mode di kartu cetak (hex untuk canvas, rgb untuk PDF) */
+  color: string;
+  rgb: [number, number, number];
+  /** Teks kartu QR statis (tanpa kode becak) */
+  staticTitle: string;
+  staticTagline: string;
+  /** Keterangan di jendela QR driver */
+  description: string;
+};
+
+const QR_MODES: Record<QRMode, QRModeInfo> = {
+  // Default: penumpang memilih sendiri Paket Trip (/pesan) atau Order Manual (/booking)
+  pilih: {
+    path: '/scan',
+    label: 'Pilih Layanan',
+    badge: 'PAKET TRIP · ORDER MANUAL',
+    tagline: 'Scan · pilih paket trip atau order manual',
+    file: 'Pilih',
+    color: '#a16207',
+    rgb: [161, 98, 7],
+    staticTitle: 'PESAN BECAK',
+    staticTagline: 'Scan · pilih paket trip atau order manual',
+    description: 'Scan untuk memilih layanan: Paket Trip (harga paket) atau Order Manual (tujuan di peta), order langsung ke becak ',
+  },
   langsung: {
     path: '/pesan',
     label: 'Mode Langsung',
     badge: 'PESAN LANGSUNG',
     tagline: 'Scan untuk memesan perjalanan',
     file: 'Langsung',
+    color: '#264A7C',
+    rgb: [38, 74, 124],
+    staticTitle: 'PESAN SEKARANG',
+    staticTagline: 'Scan untuk memesan perjalanan',
+    description: 'Scan untuk pesan langsung (harga paket) dengan becak ',
   },
   booking: {
     path: '/booking',
@@ -66,6 +100,11 @@ const QR_MODES: Record<QRMode, { path: string; label: string; badge: string; tag
     badge: 'BOOKING PER KM',
     tagline: 'Scan · pilih tujuan · harga per km',
     file: 'Booking',
+    color: '#047857',
+    rgb: [4, 120, 87],
+    staticTitle: 'BOOKING BECAK',
+    staticTagline: 'Scan · masukkan kode becak · pilih tujuan',
+    description: 'Scan untuk booking per km: penumpang memilih tujuan di peta, harga dihitung sesuai rute, order langsung ke becak ',
   },
 };
 
@@ -91,12 +130,13 @@ const UserManagement: React.FC = () => {
   const [selectedDriverCode, setSelectedDriverCode] = useState<string>('');
   const [selectedDriverName, setSelectedDriverName] = useState<string>('');
   const [bulkQRValue, setBulkQRValue] = useState<string>('');
-  // Jenis QR yang dibuat: mode langsung (/pesan, harga paket) atau booking per km (/booking)
+  // Jenis QR yang dibuat: pilih layanan (/scan, default), mode langsung (/pesan) atau booking per km (/booking)
   const [qrMode, setQrModeState] = useState<QRMode>(() => {
     try {
-      return localStorage.getItem('admin:qrMode') === 'booking' ? 'booking' : 'langsung';
+      const saved = localStorage.getItem('admin:qrMode');
+      return saved && saved in QR_MODES ? (saved as QRMode) : 'pilih';
     } catch {
-      return 'langsung';
+      return 'pilih';
     }
   });
   const setQrMode = (m: QRMode) => {
@@ -415,7 +455,7 @@ const UserManagement: React.FC = () => {
 
         // Label mode supaya kartu langsung & booking tidak tertukar saat dicetak
         ctx.font = 'bold 13px Arial';
-        ctx.fillStyle = qrMode === 'booking' ? '#047857' : '#264A7C';
+        ctx.fillStyle = qrInfo.color;
         ctx.fillText(qrInfo.badge, cardWidth / 2, 520);
 
         const pngFile = canvas.toDataURL('image/png');
@@ -491,7 +531,7 @@ const UserManagement: React.FC = () => {
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(8);
-        doc.setTextColor(qrMode === 'booking' ? 4 : 38, qrMode === 'booking' ? 120 : 74, qrMode === 'booking' ? 87 : 124);
+        doc.setTextColor(...qrInfo.rgb);
         doc.text(qrInfo.badge, 50, 132, { align: 'center' });
       }
 
@@ -542,11 +582,11 @@ const UserManagement: React.FC = () => {
         
         ctx.fillStyle = '#333333';
         ctx.font = 'bold 24px Arial';
-        ctx.fillText(qrMode === 'booking' ? 'BOOKING BECAK' : 'PESAN SEKARANG', cardWidth / 2, 480);
+        ctx.fillText(qrInfo.staticTitle, cardWidth / 2, 480);
 
         ctx.font = '14px Arial';
         ctx.fillStyle = '#666666';
-        ctx.fillText(qrMode === 'booking' ? 'Scan · masukkan kode becak · pilih tujuan' : 'Scan untuk memesan perjalanan', cardWidth / 2, 540);
+        ctx.fillText(qrInfo.staticTagline, cardWidth / 2, 540);
 
         const pngFile = cardCanvas.toDataURL('image/png');
         const downloadLink = document.createElement('a');
@@ -931,9 +971,7 @@ const UserManagement: React.FC = () => {
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              {qrMode === 'booking'
-                ? 'Scan untuk booking per km: penumpang memilih tujuan di peta, harga dihitung sesuai rute, order langsung ke becak '
-                : 'Scan untuk pesan langsung (harga paket) dengan becak '}
+              {qrInfo.description}
               <span className="font-semibold text-foreground">{selectedDriverCode}</span>
               <span className="mt-1 block break-all font-mono text-[11px] text-muted-foreground/80">{generateQRValue()}</span>
             </p>

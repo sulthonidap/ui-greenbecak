@@ -16,6 +16,7 @@ import NotFound from './pages/NotFound';
 import AppLoading from './components/common/AppLoading';
 import BookingPage from './pages/BookingPage';
 import BookingStatusPage from './pages/BookingStatusPage';
+import ScanPage from './pages/ScanPage';
 
 const AppContent: React.FC = () => {
   const { isAuthenticated, loading } = useAuth();
@@ -67,6 +68,7 @@ const AppContent: React.FC = () => {
       <main className={shouldShowNavbarFooter ? 'min-h-screen' : 'h-screen'}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/scan" element={<ScanPage />} />
           <Route path="/pesan" element={<OrderPage />} />
           <Route path="/pembayaran" element={<PaymentPage />} />
           <Route path="/booking" element={<BookingPage />} />
